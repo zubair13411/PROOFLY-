@@ -1,0 +1,12 @@
+title = "PROOFLY Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact synthetic fake test values in src/server/envConfig.test.ts used to verify secret redaction"
+paths = ['''^src/server/envConfig\.test\.ts$''']
+regexes = [
+  '''MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCtestonly00000''',
+  '''AIzaFakeSecretGeminiKeyNeverLeakThis0011223344''',
+]

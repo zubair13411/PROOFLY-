@@ -1,0 +1,70 @@
+:root {
+  /* Core Brand Palette */
+  --proofly-ink: #111820;
+  --proofly-charcoal: #202A32;
+  --proofly-slate: #53636D;
+  --proofly-ivory: #F3F1EB;
+  --proofly-ivory-elevated: #FAF9F5;
+  --proofly-surface-white: #FFFFFF;
+  --proofly-neutral: #D9D8D0;
+  --proofly-brass: #B49A70;
+  --proofly-brass-text: #735B34;
+
+  /* Semantic Status Palette */
+  --proofly-success-fg: #1C5332;
+  --proofly-success-bg: #EAF3ED;
+  --proofly-success-border: #C4DEC9;
+
+  --proofly-warning-fg: #7B4E00;
+  --proofly-warning-bg: #FCF4E3;
+  --proofly-warning-border: #EAD5A6;
+
+  --proofly-error-fg: #8C2323;
+  --proofly-error-bg: #FBECEC;
+  --proofly-error-border: #E8C1C1;
+
+  --proofly-info-fg: #1D4463;
+  --proofly-info-bg: #ECF2F7;
+  --proofly-info-border: #C3D4E3;
+
+  --proofly-disabled-fg: #8C959C;
+  --proofly-disabled-bg: #E9E7E0;
+
+  /* Typography */
+  --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, Cambria, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Layout */
+  --container-max: 1280px;
+  --container-narrow: 880px;
+  --header-height: 64px;
+
+  /* Radii (Architectural precision — no exaggerated pill bloat) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Shadows (Single-level subtle architectural elevation) */
+  --shadow-subtle: 0 1px 2px rgba(17, 24, 32, 0.05);
+  --shadow-elevated: 0 12px 32px -8px rgba(17, 24, 32, 0.12), 0 2px 6px rgba(17, 24, 32, 0.04);
+
+  /* Z-Index Layers */
+  --z-base: 1;
+  --z-sticky: 30;
+  --z-dropdown: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Focus Ring */
+  --focus-ring-color: #B49A70;
+}

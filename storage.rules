@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Architectural Note (PROOFLY Prompt 10 Step 2):
+    // Firebase Storage Security Rules firestore.get() only queries the (default) Firestore database,
+    // NOT PROOFLY's named database (ai-studio-proofly-20060b5b-b2db-462d-8f3e-7a180c77a69d).
+    // Allowing direct client browser reads or writes here cannot enforce workspace membership or RBAC roles.
+    // Therefore, ALL direct browser access to Firebase Storage is denied by default.
+    // All uploads, previews, downloads, integrity checks, and public share transfers MUST flow
+    // through the server-authorized Firebase Admin File Gateway, which validates membership, RBAC,
+    // canonical path binding, and share revocation live against the named Firestore database.
+
+    match /workspaces/{workspaceId}/evidence/{evidenceId}/{fileName} {
+      allow read, write: if false;
+    }
+
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

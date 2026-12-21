@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "PROOFLY – Transaction & Evidence Vault",
+  "short_name": "PROOFLY",
+  "description": "Every Transaction. Every Proof. One Trusted Record. Capture and queue transaction evidence offline and sync reliably to your workspace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#111820",
+  "background_color": "#F6F4EF",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

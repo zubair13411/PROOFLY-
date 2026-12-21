@@ -1,0 +1,26 @@
+# PROOFLY
+
+> Every Transaction. Every Proof. One Trusted Record.
+
+PROOFLY is a business transaction record, private evidence vault, and dispute preparation workspace. It connects invoices, payment receipts, courier waybills, delivery confirmations, and customer complaints with deterministic checklists, SHA-256 file integrity metadata, and opt-in human-reviewed AI suggestions.
+
+## Key Limitations & Boundaries
+- PROOFLY is record-organization software, not a law firm, payment processor, or arbitrator.
+- SHA-256 hashes confirm byte consistency of stored files inside the vault, not third-party legal authenticity.
+- AI extraction and complaint summaries are opt-in and flagged for human review before updating official records.
+- The public VITTORE demo workspace uses fictional sample data isolated from production workspaces.
+
+## Public Pages
+- [Home](/)
+- [Product Features](/product)
+- [Solutions by Business Type](/solutions)
+- [Six-Step Evidence Workflow](/how-it-works)
+- [Security & SHA-256 Integrity](/security)
+- [About PROOFLY](/about)
+- [Frequently Asked Questions](/faq)
+- [Contact & Inquiries](/contact)
+- [Privacy Policy](/privacy-policy)
+- [Terms of Service](/terms)
+
+## Crawling Notes
+- Authenticated workspace routes (`/app/*`), demo routes (`/demo*`), auth screens (`/login`, `/signup`), shared packet links (`/share/*`), invitations (`/invite/*`), and `/thank-you` are excluded from indexing.

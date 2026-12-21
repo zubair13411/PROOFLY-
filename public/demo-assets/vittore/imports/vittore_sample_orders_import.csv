@@ -1,0 +1,6 @@
+# VITTORE DEMO — FICTIONAL COMMERCIAL EXPORT (NOT REAL TRANSACTIONS)
+transaction_ref,order_ref,invoice_no,customer_name,email,phone,amount_bdt,payment_status,delivery_status
+VIT-TXN-001,ORD-VIT-9001,INV-VIT-2026-001,Farhan Ahmed,farhan.ahmed@example.com,+8801711223301,95000.00,paid,delivered
+VIT-TXN-002,ORD-VIT-9002,INV-VIT-2026-002,Samira Chowdhury,samira.chowdhury@example.com,+8801812334402,14500.00,paid,delivered
+VIT-TXN-003,ORD-VIT-9003,INV-VIT-2026-003,Rasheda Begum,rasheda.begum@example.com,+8801913445503,4200.00,partially_paid,delivered
+VIT-TXN-004,ORD-VIT-9004,INV-VIT-2026-004,Mehedi Hasan,mehedi.hasan@example.com,+8801614556604,6800.00,failed,not_applicable

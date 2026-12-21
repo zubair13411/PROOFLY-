@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /admin/
+Disallow: /demo
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /verify-email
+Disallow: /onboarding
+Disallow: /share/
+Disallow: /invite/
+Disallow: /thank-you
+Disallow: /api/
+
+Sitemap: /sitemap.xml

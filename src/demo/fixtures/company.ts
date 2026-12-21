@@ -1,0 +1,50 @@
+import type { WorkspaceRecord } from '../../types/workspace';
+import { DEMO_WORKSPACE_ID, DEMO_WORKSPACE_SLUG } from '../demoRuntimeGuard';
+
+export const VITTORE_COMPANY_PROFILE = {
+  name: 'VITTORE',
+  founder: 'Zubair',
+  owner: 'Zubair',
+  admin: 'Zubair',
+  headquarters: 'Dhaka, Bangladesh',
+  businessTypeLabel: 'Multi-category B2C and B2B commerce',
+  currency: 'BDT',
+  timezone: 'Asia/Dhaka',
+  tagline: 'Everything You Need, All in One Place.',
+  categories: [
+    'Electronics',
+    'Computers and accessories',
+    'Smartphones and gadgets',
+    'Fashion and apparel',
+    'Grocery and food products',
+    'Home and living products',
+    'Furniture',
+    'Beauty and personal care',
+    'Books and stationery',
+    'Digital products',
+    'Software and templates',
+    'Wholesale supplies',
+    'Professional services',
+  ],
+} as const;
+
+export const VITTORE_INITIAL_WORKSPACE: WorkspaceRecord = {
+  id: DEMO_WORKSPACE_ID,
+  name: 'VITTORE',
+  slug: DEMO_WORKSPACE_SLUG,
+  businessType: 'ecommerce',
+  industry: 'Multi-category B2C and B2B Commerce',
+  country: 'Bangladesh',
+  currency: 'BDT',
+  timezone: 'Asia/Dhaka',
+  referencePrefix: 'VIT-TXN',
+  defaultTransactionCategory: 'physical_goods',
+  aiHumanReviewRequired: true,
+  aiAutoSuggestEnabled: true,
+  onboardingCompleted: true,
+  status: 'active',
+  ownerUid: 'demo_uid_zubair',
+  createdBy: 'demo_uid_zubair',
+  createdAt: '2026-11-25T09:00:00.000Z',
+  updatedAt: '2026-12-20T08:00:00.000Z',
+};

@@ -1,0 +1,267 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24.12.0"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["firebase-applet-config.json"]
+
+[[redirects]]
+  from = "/api/ai/extract"
+  to = "/.netlify/functions/ai-extract"
+  status = 200
+
+[[redirects]]
+  from = "/api/ai/consistency"
+  to = "/.netlify/functions/ai-consistency"
+  status = 200
+
+[[redirects]]
+  from = "/api/ai/summary"
+  to = "/.netlify/functions/ai-summary"
+  status = 200
+
+[[redirects]]
+  from = "/api/ai/complaint"
+  to = "/.netlify/functions/ai-complaint"
+  status = 200
+
+[[redirects]]
+  from = "/api/ai/search"
+  to = "/.netlify/functions/ai-search"
+  status = 200
+
+[[redirects]]
+  from = "/api/public/share-verify"
+  to = "/.netlify/functions/public-share-verify"
+  status = 200
+
+[[redirects]]
+  from = "/api/public/share-file"
+  to = "/.netlify/functions/public-share-file"
+  status = 200
+
+[[redirects]]
+  from = "/api/public/contact"
+  to = "/.netlify/functions/public-contact"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/upload"
+  to = "/.netlify/functions/evidence-upload"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/sync-reconcile"
+  to = "/.netlify/functions/evidence-sync-reconcile"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/file"
+  to = "/.netlify/functions/evidence-file"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/recheck-integrity"
+  to = "/.netlify/functions/evidence-recheck"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/delete"
+  to = "/.netlify/functions/evidence-delete"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests/create"
+  to = "/.netlify/functions/evidence-manifests-create"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests/detail"
+  to = "/.netlify/functions/evidence-manifests-detail"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests/verify"
+  to = "/.netlify/functions/evidence-manifests-verify"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests/compare"
+  to = "/.netlify/functions/evidence-manifests-compare"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests/proof"
+  to = "/.netlify/functions/evidence-manifests-proof"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests/export"
+  to = "/.netlify/functions/evidence-manifests-export"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/manifests"
+  to = "/.netlify/functions/evidence-manifests"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/redaction/scan"
+  to = "/.netlify/functions/evidence-redaction-scan"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/redaction/jobs"
+  to = "/.netlify/functions/evidence-redaction-jobs"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/redaction/detail"
+  to = "/.netlify/functions/evidence-redaction-detail"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/redaction/review"
+  to = "/.netlify/functions/evidence-redaction-review"
+  status = 200
+
+[[redirects]]
+  from = "/api/evidence/redaction/generate"
+  to = "/.netlify/functions/evidence-redaction-generate"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/workspace/update"
+  to = "/.netlify/functions/admin-workspace-update"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/workspace/transfer-ownership"
+  to = "/.netlify/functions/admin-transfer-ownership"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/members/role"
+  to = "/.netlify/functions/admin-members-role"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/members/status"
+  to = "/.netlify/functions/admin-members-status"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/members/leave"
+  to = "/.netlify/functions/admin-members-leave"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/members"
+  to = "/.netlify/functions/admin-members"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/invitations/create"
+  to = "/.netlify/functions/admin-invitations-create"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/invitations/resend"
+  to = "/.netlify/functions/admin-invitations-resend"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/invitations/revoke"
+  to = "/.netlify/functions/admin-invitations-revoke"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/invitations/accept"
+  to = "/.netlify/functions/admin-invitations-accept"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/invitations"
+  to = "/.netlify/functions/admin-invitations"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/shares/create"
+  to = "/.netlify/functions/admin-shares-create"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/shares/revoke"
+  to = "/.netlify/functions/admin-shares-revoke"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/shares"
+  to = "/.netlify/functions/admin-shares"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/audit-logs"
+  to = "/.netlify/functions/admin-audit-logs"
+  status = 200
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/demo-assets/*"
+  to = "/404.html"
+  status = 404
+  force = false
+
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+  force = false
+
+[[redirects]]
+  from = "/src/assets/*"
+  to = "/404.html"
+  status = 404
+  force = false
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://www.gstatic.com https://www.google-analytics.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.firebasestorage.app https://www.google.com/recaptcha/ https://challenges.cloudflare.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' blob: https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/demo-assets/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Cache-Control = "public, max-age=3600"

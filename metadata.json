@@ -1,0 +1,6 @@
+{
+  "name": "PROOFLY",
+  "description": "Every Transaction. Every Proof. One Trusted Record. Organize transaction records, evidence, and dispute preparation in one connected workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

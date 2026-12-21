@@ -1,0 +1,1742 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(id) {
+      return id is string && id.size() >= 6 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function toFloat(value) {
+      return value is float ? value : float(value);
+    }
+
+    function workspaceDoc(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function memberDoc(workspaceId, uid) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid));
+    }
+
+    function isWorkspaceActive(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        workspaceDoc(workspaceId).data.status == 'active';
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        workspaceDoc(workspaceId).data.ownerUid == request.auth.uid;
+    }
+
+    function hasActiveMembership(workspaceId) {
+      return isSignedIn() &&
+        (
+          (
+            exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+            memberDoc(workspaceId, request.auth.uid).data.status == 'active'
+          ) ||
+          (
+            isWorkspaceOwner(workspaceId) &&
+            workspaceDoc(workspaceId).data.status == 'active'
+          )
+        );
+    }
+
+    function hasWorkspaceRole(workspaceId, allowedRoles) {
+      return isWorkspaceActive(workspaceId) &&
+        (
+          (('owner' in allowedRoles) && isWorkspaceOwner(workspaceId)) ||
+          (
+            hasActiveMembership(workspaceId) &&
+            (memberDoc(workspaceId, request.auth.uid).data.role in allowedRoles)
+          )
+        );
+    }
+
+    // --- Validation Blueprints (Synchronized with firebase-blueprint.json) ---
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'status', 'platformRole', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'jobTitle', 'photoUrl', 'status', 'platformRole', 'defaultWorkspaceId', 'createdAt', 'updatedAt']) &&
+        isValidUid(data.uid) && data.uid == uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+        isOptionalString(data, 'jobTitle', 80) &&
+        isOptionalString(data, 'photoUrl', 512) &&
+        isOptionalString(data, 'defaultWorkspaceId', 128) &&
+        data.status == 'active' &&
+        data.platformRole == 'user' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserMembership(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'workspaceName', 'workspaceSlug', 'role', 'status', 'joinedAt', 'updatedAt']) &&
+        data.keys().hasOnly(['workspaceId', 'workspaceName', 'workspaceSlug', 'role', 'status', 'joinedAt', 'updatedAt']) &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.workspaceName is string && data.workspaceName.size() >= 2 && data.workspaceName.size() <= 100 &&
+        data.workspaceSlug is string && data.workspaceSlug.size() >= 2 && data.workspaceSlug.size() <= 80 &&
+        data.workspaceSlug.matches('^[a-z0-9\\-]+$') &&
+        (data.role in ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member', 'viewer']) &&
+        (data.status in ['active', 'invited', 'suspended', 'removed']) &&
+        data.joinedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data, workspaceId) {
+      return data.keys().hasAll([
+          'id', 'name', 'slug', 'businessType', 'country', 'currency', 'timezone',
+          'referencePrefix', 'defaultTransactionCategory', 'aiHumanReviewRequired',
+          'aiAutoSuggestEnabled', 'onboardingCompleted', 'status', 'ownerUid',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'slug', 'businessType', 'industry', 'country', 'currency', 'timezone',
+          'referencePrefix', 'defaultTransactionCategory', 'aiHumanReviewRequired',
+          'aiAutoSuggestEnabled', 'onboardingCompleted', 'status', 'ownerUid',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == workspaceId &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 &&
+        data.slug.matches('^[a-z0-9\\-]+$') &&
+        (data.businessType in ['ecommerce', 'clothing_brand', 'electronics_retail', 'distributor', 'freelancer', 'agency', 'other']) &&
+        isOptionalString(data, 'industry', 80) &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 64 &&
+        data.currency is string && data.currency.size() == 3 && data.currency.matches('^[A-Z]{3}$') &&
+        data.timezone is string && data.timezone.size() >= 2 && data.timezone.size() <= 64 &&
+        data.referencePrefix is string && data.referencePrefix.size() >= 2 && data.referencePrefix.size() <= 8 &&
+        data.referencePrefix.matches('^[A-Z0-9]+$') &&
+        (data.defaultTransactionCategory in ['physical_goods', 'digital_goods', 'service', 'wholesale', 'other']) &&
+        data.aiHumanReviewRequired == true &&
+        data.aiAutoSuggestEnabled is bool &&
+        data.onboardingCompleted is bool &&
+        (data.status in ['active', 'suspended']) &&
+        isValidUid(data.ownerUid) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMember(data, workspaceId, uid) {
+      return data.keys().hasAll(['uid', 'workspaceId', 'email', 'displayName', 'role', 'status', 'joinedAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'workspaceId', 'email', 'displayName', 'role', 'status',
+          'invitedBy', 'invitationId', 'photoUrl', 'lastActiveAt', 'joinedAt', 'updatedAt'
+        ]) &&
+        isValidUid(data.uid) && data.uid == uid &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+        (data.role in ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member', 'viewer']) &&
+        (data.status in ['active', 'invited', 'suspended', 'removed']) &&
+        (!('invitedBy' in data) || isValidUid(data.invitedBy)) &&
+        (!('invitationId' in data) || isValidId(data.invitationId)) &&
+        isOptionalString(data, 'photoUrl', 512) &&
+        (!('lastActiveAt' in data) || data.lastActiveAt is timestamp || data.lastActiveAt is string) &&
+        data.joinedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceInvitation(data, workspaceId, invitationId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'workspaceName', 'workspaceSlug', 'email', 'role',
+          'tokenHash', 'status', 'invitedBy', 'invitedByName', 'expiresAt', 'expiresAtTimestamp', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'workspaceName', 'workspaceSlug', 'email', 'role',
+          'tokenHash', 'status', 'invitedBy', 'invitedByName', 'expiresAt', 'expiresAtTimestamp',
+          'acceptedBy', 'acceptedAt', 'revokedBy', 'revokedAt', 'resentAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == invitationId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.workspaceName is string && data.workspaceName.size() >= 2 && data.workspaceName.size() <= 100 &&
+        data.workspaceSlug is string && data.workspaceSlug.size() >= 2 && data.workspaceSlug.size() <= 80 &&
+        data.workspaceSlug.matches('^[a-z0-9\\-]+$') &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        (data.role in ['admin', 'manager', 'analyst', 'contributor', 'member', 'viewer']) &&
+        data.tokenHash is string && data.tokenHash.matches('^[a-f0-9]{64}$') &&
+        (data.status in ['pending', 'accepted', 'revoked', 'expired']) &&
+        isValidUid(data.invitedBy) &&
+        data.invitedByName is string && data.invitedByName.size() >= 1 && data.invitedByName.size() <= 80 &&
+        data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 64 &&
+        data.expiresAtTimestamp is timestamp &&
+        (!('acceptedBy' in data) || isValidUid(data.acceptedBy)) &&
+        (!('acceptedAt' in data) || data.acceptedAt is timestamp) &&
+        (!('revokedBy' in data) || isValidUid(data.revokedBy)) &&
+        (!('revokedAt' in data) || data.revokedAt is timestamp) &&
+        (!('resentAt' in data) || data.resentAt is timestamp || data.resentAt is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShareLink(data, workspaceId, shareId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'resourceType', 'resourceIds', 'title', 'tokenHash',
+          'expiresAt', 'maxUses', 'useCount', 'isRevoked', 'allowDownload',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'resourceType', 'resourceIds', 'title', 'description',
+          'tokenHash', 'passwordHash', 'requiresPassword', 'recipientEmail',
+          'expiresAt', 'maxUses', 'useCount', 'isRevoked', 'allowDownload', 'redactedOnly',
+          'createdBy', 'createdByName', 'lastAccessedAt', 'revokedAt', 'revokedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == shareId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        (data.resourceType in ['bundle', 'transaction', 'evidence', 'report', 'dispute_packet']) &&
+        data.resourceIds is list && data.resourceIds.size() >= 1 && data.resourceIds.size() <= 25 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isOptionalString(data, 'description', 500) &&
+        data.tokenHash is string && data.tokenHash.matches('^[a-f0-9]{64}$') &&
+        (!('passwordHash' in data) || data.passwordHash == null || (data.passwordHash is string && data.passwordHash.size() <= 256)) &&
+        (!('requiresPassword' in data) || data.requiresPassword is bool) &&
+        (!('recipientEmail' in data) || data.recipientEmail == null || (data.recipientEmail is string && data.recipientEmail.size() <= 254)) &&
+        data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 64 &&
+        data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 1000 &&
+        data.useCount is int && data.useCount >= 0 && data.useCount <= data.maxUses &&
+        data.isRevoked is bool &&
+        data.allowDownload is bool &&
+        (!('redactedOnly' in data) || data.redactedOnly is bool) &&
+        isValidUid(data.createdBy) &&
+        isOptionalString(data, 'createdByName', 80) &&
+        (!('lastAccessedAt' in data) || data.lastAccessedAt == null || data.lastAccessedAt is timestamp || data.lastAccessedAt is string) &&
+        (!('revokedAt' in data) || data.revokedAt == null || data.revokedAt is timestamp || data.revokedAt is string) &&
+        (!('revokedBy' in data) || data.revokedBy == null || isValidUid(data.revokedBy)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, workspaceId, transactionId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'transactionReference', 'transactionCategory', 'customerName',
+          'productOrService', 'quantity', 'unitPriceMinor', 'totalAmountMinor', 'currency',
+          'orderDate', 'paymentStatus', 'deliveryStatus', 'transactionStatus',
+          'isArchived', 'evidenceCount', 'unresolvedComplaintCount',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'transactionReference', 'transactionCategory',
+          'customerName', 'customerEmail', 'customerPhone',
+          'orderReference', 'invoiceNumber', 'paymentReference',
+          'courierTrackingNumber', 'customerReference', 'sellerReference',
+          'productOrService', 'description', 'quantity', 'unitPriceMinor', 'totalAmountMinor',
+          'currency', 'orderDate', 'paymentMethod',
+          'paymentStatus', 'deliveryStatus', 'transactionStatus', 'notes',
+          'isArchived', 'evidenceCount', 'unresolvedComplaintCount',
+          'lastEvidenceLinkId', 'lastComplaintId',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'archivedAt', 'archivedBy'
+        ]) &&
+        isValidId(data.id) && data.id == transactionId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.transactionReference is string && data.transactionReference.size() >= 3 && data.transactionReference.size() <= 40 &&
+        data.transactionReference.matches('^[A-Z0-9\\-_]+$') &&
+        (data.transactionCategory in ['physical_goods', 'digital_goods', 'service', 'wholesale', 'other']) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        isOptionalString(data, 'customerEmail', 254) &&
+        isOptionalString(data, 'customerPhone', 32) &&
+        isOptionalString(data, 'orderReference', 80) &&
+        isOptionalString(data, 'invoiceNumber', 80) &&
+        isOptionalString(data, 'paymentReference', 80) &&
+        isOptionalString(data, 'courierTrackingNumber', 80) &&
+        isOptionalString(data, 'customerReference', 80) &&
+        isOptionalString(data, 'sellerReference', 80) &&
+        data.productOrService is string && data.productOrService.size() >= 2 && data.productOrService.size() <= 160 &&
+        isOptionalString(data, 'description', 1000) &&
+        (data.quantity is int || data.quantity is float) && data.quantity > 0 && data.quantity <= 1000000 &&
+        data.unitPriceMinor is int && data.unitPriceMinor >= 0 && data.unitPriceMinor <= 100000000000 &&
+        data.totalAmountMinor is int && data.totalAmountMinor >= 0 && data.totalAmountMinor <= 1000000000000 &&
+        (toFloat(data.quantity) * toFloat(data.unitPriceMinor) - toFloat(data.totalAmountMinor)) <= 1.0 &&
+        (toFloat(data.totalAmountMinor) - toFloat(data.quantity) * toFloat(data.unitPriceMinor)) <= 1.0 &&
+        data.currency is string && data.currency.size() == 3 && data.currency.matches('^[A-Z]{3}$') &&
+        data.orderDate is string && data.orderDate.size() == 10 && data.orderDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isOptionalString(data, 'paymentMethod', 60) &&
+        (data.paymentStatus in ['unpaid', 'pending', 'partially_paid', 'paid', 'refunded', 'partially_refunded', 'failed']) &&
+        (data.deliveryStatus in ['not_applicable', 'pending', 'processing', 'shipped', 'delivered', 'failed', 'returned']) &&
+        (data.transactionStatus in ['draft', 'open', 'completed', 'disputed', 'cancelled']) &&
+        isOptionalString(data, 'notes', 2000) &&
+        data.isArchived is bool &&
+        data.evidenceCount is int && data.evidenceCount >= 0 &&
+        data.unresolvedComplaintCount is int && data.unresolvedComplaintCount >= 0 &&
+        (!('lastEvidenceLinkId' in data) || data.lastEvidenceLinkId == null || isValidId(data.lastEvidenceLinkId)) &&
+        (!('lastComplaintId' in data) || data.lastComplaintId == null || isValidId(data.lastComplaintId)) &&
+        isValidUid(data.createdBy) &&
+        isValidUid(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('archivedAt' in data) || data.archivedAt == null || data.archivedAt is timestamp) &&
+        (!('archivedBy' in data) || data.archivedBy == null || (data.archivedBy is string && data.archivedBy.size() <= 128));
+    }
+
+    function isUnresolvedComplaintStatus(status) {
+      return status in ['open', 'under_review', 'awaiting_customer', 'awaiting_business'];
+    }
+
+    function isAtomicEvidenceCountIncrement(workspaceId, transactionId, evidenceId) {
+      return existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
+        getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.evidenceCount ==
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.evidenceCount + 1 &&
+        getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.lastEvidenceLinkId == evidenceId;
+    }
+
+    function isAtomicEvidenceCountDecrementOrZero(workspaceId, transactionId, evidenceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
+        (
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.evidenceCount == 0 ||
+          (
+            getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.evidenceCount ==
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.evidenceCount - 1 &&
+            getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.lastEvidenceLinkId == evidenceId
+          )
+        );
+    }
+
+    function isAtomicComplaintCountIncrement(workspaceId, transactionId, complaintId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
+        getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.unresolvedComplaintCount ==
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.unresolvedComplaintCount + 1 &&
+        getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.lastComplaintId == complaintId;
+    }
+
+    function isAtomicComplaintCountDecrementOrZero(workspaceId, transactionId, complaintId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
+        (
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.unresolvedComplaintCount == 0 ||
+          (
+            getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.unresolvedComplaintCount ==
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.unresolvedComplaintCount - 1 &&
+            getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)).data.lastComplaintId == complaintId
+          )
+        );
+    }
+
+    function isValidReferenceIdentifiers(refs) {
+      return refs is map &&
+        refs.keys().hasOnly([
+          'transactionId', 'transactionReference', 'orderReference', 'invoiceNumber',
+          'paymentReference', 'courierTrackingNumber', 'customerReference', 'sellerReference',
+          'customerName', 'customerEmail', 'customerPhone', 'amountMinor', 'currency'
+        ]) &&
+        isOptionalString(refs, 'transactionId', 128) &&
+        isOptionalString(refs, 'transactionReference', 40) &&
+        isOptionalString(refs, 'orderReference', 80) &&
+        isOptionalString(refs, 'invoiceNumber', 80) &&
+        isOptionalString(refs, 'paymentReference', 80) &&
+        isOptionalString(refs, 'courierTrackingNumber', 80) &&
+        isOptionalString(refs, 'customerReference', 80) &&
+        isOptionalString(refs, 'sellerReference', 80) &&
+        isOptionalString(refs, 'customerName', 120) &&
+        isOptionalString(refs, 'customerEmail', 254) &&
+        isOptionalString(refs, 'customerPhone', 32) &&
+        (!('amountMinor' in refs) || (refs.amountMinor is int && refs.amountMinor >= 0 && refs.amountMinor <= 1000000000000)) &&
+        (!('currency' in refs) || (refs.currency is string && refs.currency.size() == 3 && refs.currency.matches('^[A-Z]{3}$')));
+    }
+
+    function isValidEvidenceRecord(data, workspaceId, evidenceId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'originalFileName', 'safeFileName', 'storagePath',
+          'fileSizeBytes', 'contentType', 'fileExtension', 'category', 'description',
+          'uploadedBy', 'uploadedByName', 'uploadedAt', 'updatedAt', 'updatedBy',
+          'transactionIds', 'primaryTransactionId', 'reviewStatus', 'extractionStatus',
+          'integrityStatus', 'sha256', 'hashAlgorithm', 'hashCalculatedAt',
+          'lastIntegrityCheckAt', 'isArchived', 'archivedAt', 'archivedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'originalFileName', 'safeFileName', 'storagePath',
+          'fileSizeBytes', 'contentType', 'fileExtension', 'category', 'description',
+          'documentDate', 'referenceIdentifiers', 'uploadedBy', 'uploadedByName', 'uploadedAt', 'updatedAt',
+          'updatedBy', 'transactionIds', 'primaryTransactionId', 'reviewStatus',
+          'extractionStatus', 'integrityStatus', 'sha256', 'hashAlgorithm',
+          'hashCalculatedAt', 'lastIntegrityCheckAt', 'isArchived', 'archivedAt', 'archivedBy',
+          'isRedactedDerivative', 'originalEvidenceId', 'redactionJobId', 'redactionVersion',
+          'redactionVerificationStatus', 'approvedDetectionCount', 'redactedAt', 'redactedBy'
+        ]) &&
+        isValidId(data.id) && data.id == evidenceId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.originalFileName is string && data.originalFileName.size() >= 1 && data.originalFileName.size() <= 160 &&
+        data.safeFileName is string && data.safeFileName.size() >= 5 && data.safeFileName.size() <= 120 &&
+        data.safeFileName.matches('^[a-zA-Z0-9._\\-]+$') &&
+        data.storagePath == ('workspaces/' + workspaceId + '/evidence/' + evidenceId + '/' + data.safeFileName) &&
+        data.fileSizeBytes is int && data.fileSizeBytes > 0 && data.fileSizeBytes <= 52428800 &&
+        (data.contentType in ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain', 'text/csv']) &&
+        (data.fileExtension in ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'csv']) &&
+        (data.category in ['invoice', 'receipt', 'payment_proof', 'waybill', 'delivery_confirmation', 'customer_message', 'refund_proof', 'contract', 'photo_proof', 'other']) &&
+        data.description is string && data.description.size() <= 1000 &&
+        (!('documentDate' in data) || data.documentDate == null || data.documentDate == '' || (data.documentDate is string && data.documentDate.size() == 10 && data.documentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
+        (!('referenceIdentifiers' in data) || isValidReferenceIdentifiers(data.referenceIdentifiers)) &&
+        isValidUid(data.uploadedBy) &&
+        data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 80 &&
+        data.uploadedAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidUid(data.updatedBy) &&
+        data.transactionIds is list && data.transactionIds.size() <= 50 &&
+        (data.primaryTransactionId == null || (data.primaryTransactionId is string && isValidId(data.primaryTransactionId) && (data.primaryTransactionId in data.transactionIds))) &&
+        (data.reviewStatus in ['pending_review', 'verified', 'rejected', 'archived']) &&
+        (data.extractionStatus in ['not_requested', 'pending', 'completed', 'failed']) &&
+        (data.integrityStatus in ['pending', 'hash_recorded', 'hash_matches', 'hash_mismatch', 'unavailable']) &&
+        data.hashAlgorithm == 'SHA-256' &&
+        data.sha256 is string && (data.sha256 == '' || data.sha256.matches('^[a-f0-9]{64}$')) &&
+        (data.hashCalculatedAt == null || data.hashCalculatedAt is timestamp) &&
+        (data.lastIntegrityCheckAt == null || data.lastIntegrityCheckAt is timestamp) &&
+        data.isArchived is bool &&
+        (data.archivedAt == null || data.archivedAt is timestamp) &&
+        (data.archivedBy == null || (data.archivedBy is string && data.archivedBy.size() <= 128)) &&
+        (!('isRedactedDerivative' in data) || data.isRedactedDerivative is bool) &&
+        (!('originalEvidenceId' in data) || data.originalEvidenceId == null || isValidId(data.originalEvidenceId)) &&
+        (!('redactionJobId' in data) || data.redactionJobId == null || isValidId(data.redactionJobId)) &&
+        (!('redactionVersion' in data) || data.redactionVersion == null || (data.redactionVersion is int && data.redactionVersion >= 1)) &&
+        (!('redactionVerificationStatus' in data) || data.redactionVerificationStatus == null || (data.redactionVerificationStatus in ['verified_redacted', 'partial_warning', 'unverified', 'failed'])) &&
+        (!('approvedDetectionCount' in data) || data.approvedDetectionCount == null || (data.approvedDetectionCount is int && data.approvedDetectionCount >= 0)) &&
+        (!('redactedAt' in data) || data.redactedAt == null || data.redactedAt is timestamp || data.redactedAt is string) &&
+        (!('redactedBy' in data) || data.redactedBy == null || (data.redactedBy is string && data.redactedBy.size() <= 128));
+    }
+
+    function isValidEvidenceLink(data, workspaceId, transactionId, evidenceId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'transactionId', 'evidenceId', 'linkedBy', 'linkedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'transactionId', 'evidenceId', 'linkedBy', 'linkedAt']) &&
+        isValidId(data.id) && data.id == evidenceId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isValidId(data.transactionId) && data.transactionId == transactionId &&
+        isValidId(data.evidenceId) && data.evidenceId == evidenceId &&
+        isValidUid(data.linkedBy) &&
+        data.linkedAt is timestamp;
+    }
+
+    function isValidChecklistItem(data, workspaceId, transactionId, itemId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'transactionId', 'title', 'description', 'required',
+          'category', 'status', 'linkedEvidenceIds', 'createdAt', 'updatedAt',
+          'createdBy', 'completedAt', 'completedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'transactionId', 'title', 'description', 'required',
+          'category', 'status', 'linkedEvidenceIds', 'createdAt', 'updatedAt',
+          'createdBy', 'completedAt', 'completedBy'
+        ]) &&
+        isValidId(data.id) && data.id == itemId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isValidId(data.transactionId) && data.transactionId == transactionId &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.required is bool &&
+        (data.category in ['invoice', 'receipt', 'payment_proof', 'waybill', 'delivery_confirmation', 'customer_message', 'refund_proof', 'contract', 'photo_proof', 'other']) &&
+        (data.status in ['missing', 'linked_pending_review', 'completed', 'not_applicable']) &&
+        data.linkedEvidenceIds is list && data.linkedEvidenceIds.size() <= 25 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidUid(data.createdBy) &&
+        (data.completedAt == null || data.completedAt is timestamp) &&
+        (data.completedBy == null || (data.completedBy is string && data.completedBy.size() <= 128));
+    }
+
+    function isValidActivityEvent(data, workspaceId, eventId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'eventType', 'summary', 'actorUid', 'actorName', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'transactionId', 'transactionReference',
+          'entityType', 'entityId', 'eventType', 'summary', 'actorUid', 'actorName', 'createdAt'
+        ]) &&
+        isValidId(data.id) && data.id == eventId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isOptionalString(data, 'transactionId', 128) &&
+        isOptionalString(data, 'transactionReference', 40) &&
+        (!('entityType' in data) || (data.entityType in ['workspace', 'transaction', 'evidence', 'checklist', 'matching', 'relationship', 'complaint', 'redaction'])) &&
+        isOptionalString(data, 'entityId', 128) &&
+        (data.eventType in [
+          'workspace.created', 'workspace.updated',
+          'transaction.created', 'transaction.updated',
+          'transaction.status_changed', 'transaction.archived', 'transaction.restored',
+          'evidence_upload_started', 'evidence_uploaded', 'evidence_linked', 'evidence_unlinked',
+          'evidence_archived', 'evidence_restored', 'evidence_hash_recorded',
+          'evidence_hash_rechecked', 'evidence_hash_mismatch',
+          'checklist_created', 'checklist_updated', 'checklist_completed',
+          'matching_suggested', 'matching_confirmed', 'matching_rejected',
+          'relationship_created', 'relationship_archived',
+          'complaint_created', 'complaint_updated', 'complaint_assigned',
+          'complaint_status_changed', 'complaint_evidence_linked',
+          'complaint_evidence_unlinked', 'complaint_resolved',
+          'redaction_scanned', 'redaction_reviewed', 'redaction_generated', 'redaction_failed'
+        ]) &&
+        data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 240 &&
+        isValidUid(data.actorUid) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMatchingSuggestion(data, workspaceId, suggestionId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'evidenceId', 'candidateTransactionId', 'matchingStatus',
+          'deterministicScore', 'matchingSignals', 'conflictingSignals', 'explanation',
+          'evidenceUpdatedAtSnapshot', 'reviewedBy', 'reviewedAt', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'evidenceId', 'candidateTransactionId', 'candidateTransactionReference',
+          'matchingStatus', 'deterministicScore', 'matchingSignals', 'conflictingSignals', 'explanation',
+          'evidenceUpdatedAtSnapshot', 'reviewedBy', 'reviewedAt', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == suggestionId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isValidId(data.evidenceId) &&
+        isValidId(data.candidateTransactionId) &&
+        isOptionalString(data, 'candidateTransactionReference', 40) &&
+        (data.matchingStatus in ['suggested', 'needs_review', 'conflict', 'confirmed', 'rejected']) &&
+        data.deterministicScore is int && data.deterministicScore >= 0 && data.deterministicScore <= 100 &&
+        data.matchingSignals is list && data.matchingSignals.size() <= 15 &&
+        data.conflictingSignals is list && data.conflictingSignals.size() <= 15 &&
+        data.explanation is string && data.explanation.size() >= 5 && data.explanation.size() <= 600 &&
+        data.evidenceUpdatedAtSnapshot is string && data.evidenceUpdatedAtSnapshot.size() <= 64 &&
+        (data.reviewedBy == null || isValidUid(data.reviewedBy)) &&
+        (data.reviewedAt == null || data.reviewedAt is timestamp) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvidenceRelationship(data, workspaceId, relationshipId) {
+      return data.keys().hasAll([
+          'id', 'relationshipId', 'workspaceId', 'sourceEvidenceId', 'targetType', 'targetId',
+          'relationshipType', 'relationshipStatus', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'relationshipId', 'workspaceId', 'sourceEvidenceId', 'targetType', 'targetId',
+          'relationshipType', 'relationshipStatus', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == relationshipId &&
+        isValidId(data.relationshipId) && data.relationshipId == relationshipId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isValidId(data.sourceEvidenceId) &&
+        (data.targetType in ['transaction', 'evidence', 'complaint']) &&
+        isValidId(data.targetId) &&
+        !(data.targetType == 'evidence' && data.sourceEvidenceId == data.targetId) &&
+        (data.relationshipType in ['supports', 'payment_for', 'delivery_for', 'invoice_for', 'communication_about', 'disputes', 'resolves', 'references']) &&
+        (data.relationshipStatus in ['suggested', 'confirmed', 'rejected', 'archived']) &&
+        isOptionalString(data, 'notes', 500) &&
+        isValidUid(data.createdBy) &&
+        isValidUid(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidComplaint(data, workspaceId, complaintId) {
+      return data.keys().hasAll([
+          'id', 'complaintId', 'workspaceId', 'transactionId', 'title', 'description',
+          'category', 'status', 'priority', 'reportedAt', 'recordedAt',
+          'assignedTo', 'linkedEvidenceIds', 'createdBy', 'updatedBy',
+          'createdAt', 'updatedAt', 'resolvedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'complaintId', 'workspaceId', 'transactionId', 'transactionReference',
+          'title', 'description', 'category', 'status', 'priority', 'reportedAt', 'recordedAt',
+          'customerReference', 'assignedTo', 'assignedToName', 'linkedEvidenceIds',
+          'resolutionSummary', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'resolvedAt'
+        ]) &&
+        isValidId(data.id) && data.id == complaintId &&
+        isValidId(data.complaintId) && data.complaintId == complaintId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        (data.transactionId == null || isValidId(data.transactionId)) &&
+        isOptionalString(data, 'transactionReference', 40) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+        (data.category in ['payment_issue', 'delivery_issue', 'product_issue', 'refund_request', 'order_dispute', 'communication_issue', 'other']) &&
+        (data.status in ['open', 'under_review', 'awaiting_customer', 'awaiting_business', 'resolved', 'closed']) &&
+        (data.priority in ['low', 'medium', 'high', 'critical']) &&
+        data.reportedAt is string && data.reportedAt.size() == 10 && data.reportedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.recordedAt is timestamp &&
+        isOptionalString(data, 'customerReference', 80) &&
+        (data.assignedTo == null || isValidUid(data.assignedTo)) &&
+        (!('assignedToName' in data) || data.assignedToName == null || (data.assignedToName is string && data.assignedToName.size() <= 80)) &&
+        data.linkedEvidenceIds is list && data.linkedEvidenceIds.size() <= 50 &&
+        isOptionalString(data, 'resolutionSummary', 1500) &&
+        isValidUid(data.createdBy) &&
+        isValidUid(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (data.resolvedAt == null || data.resolvedAt is timestamp);
+    }
+
+    function isValidReport(data, workspaceId, reportId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'reportNumber', 'title', 'reportType',
+          'description', 'format', 'summary', 'status', 'isArchived',
+          'recordCounts', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'reportNumber', 'title', 'reportType',
+          'description', 'format', 'summary', 'status', 'isArchived',
+          'recordCounts', 'createdBy', 'createdByName', 'createdAt', 'updatedAt',
+          'filterCriteria'
+        ]) &&
+        isValidId(data.id) && data.id == reportId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.reportNumber is string && data.reportNumber.size() >= 3 && data.reportNumber.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        (data.reportType in ['transaction_dossier', 'evidence_inventory', 'dispute_packet', 'complaints_summary', 'integrity_audit', 'analytics_summary']) &&
+        data.description is string && data.description.size() <= 500 &&
+        (data.format in ['pdf', 'csv', 'both']) &&
+        data.summary is string && data.summary.size() <= 2000 &&
+        (data.status in ['completed', 'generating', 'failed']) &&
+        data.isArchived is bool &&
+        data.recordCounts is map &&
+        isValidUid(data.createdBy) &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIntegrityCheck(data, workspaceId, checkId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'evidenceId', 'evidenceName', 'category',
+          'storagePath', 'recordedSha256', 'recomputedSha256', 'status',
+          'checkedBy', 'checkedByName', 'checkedAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'evidenceId', 'evidenceName', 'category',
+          'storagePath', 'recordedSha256', 'recomputedSha256', 'status',
+          'checkedBy', 'checkedByName', 'checkedAt', 'createdAt',
+          'notes', 'priorStatus'
+        ]) &&
+        isValidId(data.id) && data.id == checkId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isValidId(data.evidenceId) &&
+        data.evidenceName is string && data.evidenceName.size() >= 1 && data.evidenceName.size() <= 200 &&
+        data.category is string &&
+        data.storagePath is string && data.storagePath.size() <= 300 &&
+        data.recordedSha256 is string && data.recordedSha256.size() <= 64 &&
+        data.recomputedSha256 is string && data.recomputedSha256.size() <= 64 &&
+        (data.status in ['MATCH', 'MISMATCH', 'NOT_YET_CHECKED', 'UNAVAILABLE']) &&
+        isValidUid(data.checkedBy) &&
+        data.checkedByName is string && data.checkedByName.size() >= 1 && data.checkedByName.size() <= 80 &&
+        data.checkedAt is timestamp &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRiskStatusTransition(fromStatus, toStatus) {
+      return (fromStatus == 'open' && (toStatus in ['acknowledged', 'under_review', 'confirmed_anomaly', 'false_positive', 'resolved'])) ||
+        (fromStatus == 'acknowledged' && (toStatus in ['under_review', 'confirmed_anomaly', 'false_positive', 'resolved'])) ||
+        (fromStatus == 'under_review' && (toStatus in ['confirmed_anomaly', 'false_positive', 'resolved'])) ||
+        (fromStatus == 'confirmed_anomaly' && (toStatus in ['under_review', 'resolved', 'false_positive'])) ||
+        (fromStatus == 'false_positive' && toStatus == 'open') ||
+        (fromStatus == 'resolved' && toStatus == 'open');
+    }
+
+    function isValidRiskReviewAction(action, fromStatus, toStatus) {
+      return isValidRiskStatusTransition(fromStatus, toStatus) && (
+        (action == 'acknowledge' && toStatus == 'acknowledged') ||
+        (action == 'mark_under_review' && toStatus == 'under_review') ||
+        (action == 'confirm_anomaly' && toStatus == 'confirmed_anomaly') ||
+        (action == 'mark_false_positive' && toStatus == 'false_positive') ||
+        (action == 'resolve' && toStatus == 'resolved') ||
+        (action == 'reopen' && toStatus == 'open')
+      );
+    }
+
+    function isValidRiskFinding(data, workspaceId, findingId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'fingerprint', 'category', 'ruleId', 'ruleVersion',
+          'severity', 'confidence', 'status', 'title', 'explanation', 'triggerCondition',
+          'investigationGuidance', 'supportingRecords', 'transactionIds', 'evidenceIds',
+          'complaintIds', 'detectedAt', 'firstObservedAt', 'lastObservedAt', 'reviewHistory'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'fingerprint', 'category', 'ruleId', 'ruleVersion',
+          'severity', 'confidence', 'status', 'title', 'explanation', 'triggerCondition',
+          'investigationGuidance', 'supportingRecords', 'transactionIds', 'evidenceIds',
+          'complaintIds', 'detectedAt', 'firstObservedAt', 'lastObservedAt',
+          'baselineInfo', 'featureBAttribution', 'version',
+          'reviewedBy', 'reviewerName', 'reviewedAt', 'reviewNotes', 'lastReviewEventId',
+          'reviewHistory', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == findingId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.fingerprint is string && data.fingerprint.size() >= 2 && data.fingerprint.size() <= 256 &&
+        (data.category in [
+          'duplicate_payment', 'unusual_refund', 'delivery_failure', 'amount_inconsistency',
+          'lifecycle_anomaly', 'complaint_pattern', 'operational_inconsistency', 'historical_baseline'
+        ]) &&
+        data.ruleId is string && data.ruleId.size() >= 3 && data.ruleId.size() <= 64 &&
+        data.ruleVersion is string && data.ruleVersion.size() >= 1 && data.ruleVersion.size() <= 32 &&
+        (data.severity in ['critical', 'high', 'medium', 'low']) &&
+        (data.confidence in ['strong_evidence', 'moderate_evidence', 'weak_evidence', 'insufficient_information']) &&
+        (data.status in ['open', 'acknowledged', 'under_review', 'confirmed_anomaly', 'false_positive', 'resolved']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 240 &&
+        data.explanation is string && data.explanation.size() >= 3 && data.explanation.size() <= 2000 &&
+        data.triggerCondition is string && data.triggerCondition.size() >= 3 && data.triggerCondition.size() <= 500 &&
+        data.investigationGuidance is string && data.investigationGuidance.size() >= 3 && data.investigationGuidance.size() <= 1500 &&
+        data.supportingRecords is list && data.supportingRecords.size() <= 100 &&
+        data.transactionIds is list && data.transactionIds.size() <= 200 &&
+        data.evidenceIds is list && data.evidenceIds.size() <= 200 &&
+        data.complaintIds is list && data.complaintIds.size() <= 200 &&
+        data.detectedAt is string && data.detectedAt.size() >= 10 && data.detectedAt.size() <= 64 &&
+        data.firstObservedAt is string && data.firstObservedAt.size() >= 10 && data.firstObservedAt.size() <= 64 &&
+        data.lastObservedAt is string && data.lastObservedAt.size() >= 10 && data.lastObservedAt.size() <= 64 &&
+        (!('baselineInfo' in data) || data.baselineInfo == null || data.baselineInfo is map) &&
+        (!('featureBAttribution' in data) || data.featureBAttribution == null || data.featureBAttribution is map) &&
+        (!('version' in data) || (data.version is int && data.version >= 0)) &&
+        (!('reviewedBy' in data) || data.reviewedBy == null || isValidUid(data.reviewedBy)) &&
+        (!('reviewerName' in data) || data.reviewerName == null || (data.reviewerName is string && data.reviewerName.size() <= 120)) &&
+        (!('reviewedAt' in data) || data.reviewedAt == null || data.reviewedAt is timestamp || (data.reviewedAt is string && data.reviewedAt.size() <= 64)) &&
+        (!('reviewNotes' in data) || data.reviewNotes == null || (data.reviewNotes is string && data.reviewNotes.size() <= 2000)) &&
+        (!('lastReviewEventId' in data) || data.lastReviewEventId == null || isValidId(data.lastReviewEventId)) &&
+        data.reviewHistory is list && data.reviewHistory.size() <= 200 &&
+        (!('createdBy' in data) || isValidUid(data.createdBy)) &&
+        (!('updatedBy' in data) || isValidUid(data.updatedBy)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidRiskReviewEvent(data, workspaceId, findingId, eventId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'findingId', 'action', 'previousStatus', 'nextStatus',
+          'reviewerUid', 'reviewerName', 'findingVersion', 'timestamp', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'findingId', 'action', 'previousStatus', 'nextStatus',
+          'reviewerUid', 'reviewerName', 'notes', 'findingVersion', 'timestamp', 'createdAt'
+        ]) &&
+        isValidId(data.id) && data.id == eventId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        isValidId(data.findingId) && data.findingId == findingId &&
+        (data.previousStatus in ['open', 'acknowledged', 'under_review', 'confirmed_anomaly', 'false_positive', 'resolved']) &&
+        (data.nextStatus in ['open', 'acknowledged', 'under_review', 'confirmed_anomaly', 'false_positive', 'resolved']) &&
+        isValidRiskReviewAction(data.action, data.previousStatus, data.nextStatus) &&
+        isValidUid(data.reviewerUid) &&
+        data.reviewerName is string && data.reviewerName.size() >= 1 && data.reviewerName.size() <= 120 &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 2000)) &&
+        data.findingVersion is int && data.findingVersion >= 1 &&
+        data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    function isAtomicFindingReviewEvent(eventSnap, findingId, workspaceId, actorUid, fromStatus, toStatus, nextVersion) {
+      return eventSnap.data.findingId == findingId &&
+        eventSnap.data.workspaceId == workspaceId &&
+        eventSnap.data.previousStatus == fromStatus &&
+        eventSnap.data.nextStatus == toStatus &&
+        eventSnap.data.reviewerUid == actorUid &&
+        eventSnap.data.findingVersion == nextVersion &&
+        eventSnap.data.createdAt == request.time;
+    }
+
+    function isAtomicFindingReviewEventParent(beforeFinding, afterFinding, eventData, eventId) {
+      return beforeFinding.data.status == eventData.previousStatus &&
+        afterFinding.data.status == eventData.nextStatus &&
+        afterFinding.data.lastReviewEventId == eventId &&
+        afterFinding.data.version == eventData.findingVersion &&
+        afterFinding.data.reviewedBy == eventData.reviewerUid &&
+        afterFinding.data.reviewedAt == request.time;
+    }
+
+    function isValidRiskRadarScan(data, workspaceId, scanId) {
+      return data.keys().hasAll([
+          'scanId', 'workspaceId', 'scannedAt', 'transactionsScanned', 'evidenceScanned',
+          'complaintsScanned', 'findingsDetected', 'activeFindingsCount', 'criticalHighCount',
+          'underReviewCount', 'resolvedCount', 'scanDurationMs', 'status', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'scanId', 'workspaceId', 'scannedAt', 'transactionsScanned', 'evidenceScanned',
+          'complaintsScanned', 'findingsDetected', 'activeFindingsCount', 'criticalHighCount',
+          'underReviewCount', 'resolvedCount', 'scanDurationMs', 'status',
+          'partialReason', 'errorMessage', 'pagesFetched', 'findingIds', 'createdBy', 'createdAt'
+        ]) &&
+        isValidId(data.scanId) && data.scanId == scanId &&
+        isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        data.scannedAt is string && data.scannedAt.size() >= 10 && data.scannedAt.size() <= 64 &&
+        data.transactionsScanned is int && data.transactionsScanned >= 0 &&
+        data.evidenceScanned is int && data.evidenceScanned >= 0 &&
+        data.complaintsScanned is int && data.complaintsScanned >= 0 &&
+        data.findingsDetected is int && data.findingsDetected >= 0 &&
+        data.activeFindingsCount is int && data.activeFindingsCount >= 0 &&
+        data.criticalHighCount is int && data.criticalHighCount >= 0 &&
+        data.underReviewCount is int && data.underReviewCount >= 0 &&
+        data.resolvedCount is int && data.resolvedCount >= 0 &&
+        data.scanDurationMs is int && data.scanDurationMs >= 0 &&
+        (data.status in ['complete', 'partial', 'failed']) &&
+        (!('partialReason' in data) || data.partialReason == null || (data.partialReason is string && data.partialReason.size() <= 500)) &&
+        (!('errorMessage' in data) || data.errorMessage == null || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+        (!('pagesFetched' in data) || (data.pagesFetched is int && data.pagesFetched >= 0)) &&
+        (!('findingIds' in data) || (data.findingIds is list && data.findingIds.size() <= 500)) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private User Profiles (strict PII isolation: owner only)
+    match /users/{uid} {
+      allow get: if isValidUid(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidUid(uid) && isVerifiedUser() && isOwner(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidUid(uid) && isVerifiedUser() && isOwner(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().status == existing().status &&
+        incoming().platformRole == existing().platformRole &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'jobTitle', 'photoUrl', 'defaultWorkspaceId', 'updatedAt']);
+      allow delete: if false;
+
+      // User workspace membership directory
+      match /memberships/{workspaceId} {
+        allow get: if isValidUid(uid) && isValidId(workspaceId) && isOwner(uid);
+        allow list: if isValidUid(uid) && isOwner(uid);
+        allow create: if isValidUid(uid) && isValidId(workspaceId) && isVerifiedUser() && isOwner(uid) &&
+          isValidUserMembership(incoming(), workspaceId) &&
+          incoming().status == 'active' &&
+          incoming().joinedAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)) &&
+          getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)).data.role == incoming().role &&
+          getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)).data.status == 'active' &&
+          (
+            incoming().role == 'owner' ||
+            (
+              (incoming().role in ['admin', 'manager', 'analyst', 'contributor', 'member', 'viewer']) &&
+              exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+              ('invitationId' in getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)).data)
+            )
+          );
+        allow update: if isValidUid(uid) && isValidId(workspaceId) && isVerifiedUser() &&
+          isValidUserMembership(incoming(), workspaceId) &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              isOwner(uid) &&
+              incoming().role == existing().role &&
+              incoming().status == existing().status &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['workspaceName', 'workspaceSlug', 'updatedAt']) &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin'])
+            ) ||
+            (
+              isOwner(uid) &&
+              uid != workspaceDoc(workspaceId).data.ownerUid &&
+              incoming().role == existing().role &&
+              incoming().status == 'removed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            ) ||
+            (
+              hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'updatedAt']) &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)) &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)).data.role == incoming().role &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid)).data.status == incoming().status
+            )
+          );
+        allow delete: if false;
+      }
+    }
+
+    // Workspaces & Multi-Tenant Subcollections
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && hasActiveMembership(workspaceId);
+      allow list: if false;
+      allow create: if isValidId(workspaceId) && isVerifiedUser() &&
+        isValidWorkspace(incoming(), workspaceId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(workspaceId) && isVerifiedUser() &&
+        isValidWorkspace(incoming(), workspaceId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().status == existing().status &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'slug', 'businessType', 'industry', 'country', 'currency',
+              'timezone', 'referencePrefix', 'defaultTransactionCategory',
+              'aiAutoSuggestEnabled', 'onboardingCompleted', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            hasWorkspaceRole(workspaceId, ['owner']) &&
+            isValidUid(incoming().ownerUid) &&
+            incoming().ownerUid != existing().ownerUid &&
+            exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(incoming().ownerUid)) &&
+            memberDoc(workspaceId, incoming().ownerUid).data.status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'updatedAt']) &&
+            getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(existing().ownerUid)).data.role == 'admin' &&
+            getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(incoming().ownerUid)).data.role == 'owner'
+          )
+        );
+      allow delete: if false;
+
+      // Authoritative Workspace Memberships
+      match /members/{uid} {
+        allow get: if isValidId(workspaceId) && isValidUid(uid) && hasActiveMembership(workspaceId);
+        allow list: if isValidId(workspaceId) && hasActiveMembership(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidUid(uid) && isVerifiedUser() &&
+          isValidWorkspaceMember(incoming(), workspaceId, uid) &&
+          incoming().joinedAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              uid == request.auth.uid &&
+              incoming().role == 'owner' &&
+              incoming().status == 'active' &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == uid
+            ) ||
+            (
+              hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+              (incoming().role in ['admin', 'manager', 'analyst', 'contributor', 'member', 'viewer'])
+            ) ||
+            (
+              uid == request.auth.uid &&
+              (incoming().role in ['admin', 'manager', 'analyst', 'contributor', 'member', 'viewer']) &&
+              incoming().status == 'active' &&
+              ('invitationId' in incoming()) &&
+              isWorkspaceActive(workspaceId) &&
+              exists(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)) &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)).data.status == 'pending' &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)).data.email == request.auth.token.email &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)).data.role == incoming().role &&
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)).data.expiresAtTimestamp is timestamp &&
+              request.time < get(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)).data.expiresAtTimestamp &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/invitations/$(incoming().invitationId)).data.status == 'accepted'
+            )
+          );
+        allow update: if isValidId(workspaceId) && isValidUid(uid) && isVerifiedUser() &&
+          isValidWorkspaceMember(incoming(), workspaceId, uid) &&
+          incoming().uid == existing().uid &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'displayName', 'updatedAt']) &&
+              (
+                (
+                  uid != workspaceDoc(workspaceId).data.ownerUid &&
+                  (incoming().role in ['admin', 'manager', 'analyst', 'contributor', 'member', 'viewer'])
+                ) ||
+                (
+                  workspaceDoc(workspaceId).data.ownerUid == request.auth.uid &&
+                  incoming().status == 'active' &&
+                  existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid != workspaceDoc(workspaceId).data.ownerUid
+                )
+              )
+            ) ||
+            (
+              uid == request.auth.uid &&
+              uid != workspaceDoc(workspaceId).data.ownerUid &&
+              hasActiveMembership(workspaceId) &&
+              incoming().role == existing().role &&
+              incoming().status == 'removed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Team Invitations
+      match /invitations/{invitationId} {
+        allow get: if isValidId(workspaceId) && isValidId(invitationId) && isVerifiedUser() &&
+          (
+            hasWorkspaceRole(workspaceId, ['owner', 'admin']) ||
+            (existing().email == request.auth.token.email && isWorkspaceActive(workspaceId))
+          );
+        allow list: if isValidId(workspaceId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin']);
+        allow create: if isValidId(workspaceId) && isValidId(invitationId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+          isValidWorkspaceInvitation(incoming(), workspaceId, invitationId) &&
+          incoming().status == 'pending' &&
+          incoming().invitedBy == request.auth.uid &&
+          incoming().expiresAtTimestamp > request.time &&
+          incoming().expiresAtTimestamp <= request.time + duration.value(31, 'd') &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(invitationId) && isVerifiedUser() &&
+          isValidWorkspaceInvitation(incoming(), workspaceId, invitationId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().email == existing().email &&
+          incoming().role == existing().role &&
+          incoming().invitedBy == existing().invitedBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+              existing().status == 'pending' &&
+              incoming().tokenHash == existing().tokenHash &&
+              incoming().expiresAtTimestamp == existing().expiresAtTimestamp &&
+              (incoming().status in ['revoked', 'expired']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedBy', 'revokedAt', 'updatedAt'])
+            ) ||
+            (
+              hasWorkspaceRole(workspaceId, ['owner', 'admin']) &&
+              existing().status == 'pending' &&
+              incoming().status == 'pending' &&
+              incoming().expiresAtTimestamp > request.time &&
+              incoming().expiresAtTimestamp <= request.time + duration.value(31, 'd') &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['tokenHash', 'expiresAt', 'expiresAtTimestamp', 'resentAt', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'pending' &&
+              existing().expiresAtTimestamp is timestamp &&
+              request.time < existing().expiresAtTimestamp &&
+              incoming().expiresAtTimestamp == existing().expiresAtTimestamp &&
+              incoming().tokenHash == existing().tokenHash &&
+              existing().email == request.auth.token.email &&
+              isWorkspaceActive(workspaceId) &&
+              incoming().status == 'accepted' &&
+              incoming().acceptedBy == request.auth.uid &&
+              incoming().acceptedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt', 'updatedAt']) &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role == existing().role &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.status == 'active'
+            )
+          );
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped External Share Bundle Links (members read/manage; external verification via Admin SDK)
+      match /shareLinks/{shareId} {
+        allow get: if isValidId(workspaceId) && isValidId(shareId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']);
+        allow create: if isValidId(workspaceId) && isValidId(shareId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          isValidShareLink(incoming(), workspaceId, shareId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().isRevoked == false &&
+          incoming().useCount == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(shareId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          isValidShareLink(incoming(), workspaceId, shareId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().tokenHash == existing().tokenHash &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().useCount == existing().useCount &&
+          incoming().isRevoked == true &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isRevoked', 'revokedAt', 'revokedBy', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Server-Written Append-Only Admin & Security Audit Logs (reads restricted to Owner/Admin; client writes forbidden)
+      match /auditLogs/{logId} {
+        allow get: if isValidId(workspaceId) && isValidId(logId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin']);
+        allow list: if isValidId(workspaceId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin']);
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Transactions
+      match /transactions/{transactionId} {
+        allow get: if isValidId(workspaceId) && isValidId(transactionId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
+          isValidTransaction(incoming(), workspaceId, transactionId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().isArchived == false &&
+          incoming().evidenceCount == 0 &&
+          incoming().unresolvedComplaintCount == 0 &&
+          (!('archivedAt' in incoming()) || incoming().archivedAt == null) &&
+          (!('archivedBy' in incoming()) || incoming().archivedBy == null || incoming().archivedBy == '') &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']);
+        allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
+          isValidTransaction(incoming(), workspaceId, transactionId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (
+            // Action 1: Edit details or statuses (blocked when archived or cancelled)
+            (
+              incoming().evidenceCount == existing().evidenceCount &&
+              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+              existing().isArchived == false &&
+              existing().transactionStatus != 'cancelled' &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+              incoming().isArchived == false &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'transactionReference', 'transactionCategory', 'customerName',
+                'customerEmail', 'customerPhone',
+                'orderReference', 'invoiceNumber', 'paymentReference',
+                'courierTrackingNumber', 'customerReference', 'sellerReference',
+                'productOrService', 'description',
+                'quantity', 'unitPriceMinor', 'totalAmountMinor', 'currency',
+                'orderDate', 'paymentMethod', 'paymentStatus', 'deliveryStatus',
+                'transactionStatus', 'notes', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 2: Soft Archive (owner, admin, manager only)
+            (
+              incoming().evidenceCount == existing().evidenceCount &&
+              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+              existing().isArchived == false &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+              incoming().isArchived == true &&
+              incoming().archivedAt == request.time &&
+              incoming().archivedBy == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 3: Restore Archived Transaction (owner, admin, manager only)
+            (
+              incoming().evidenceCount == existing().evidenceCount &&
+              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+              existing().isArchived == true &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+              incoming().isArchived == false &&
+              incoming().archivedAt == null &&
+              incoming().archivedBy == null &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 4: Controlled single-step evidenceCount sync atomically coupled to evidenceLinks/{id}
+            (
+              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+              incoming().evidenceCount >= 0 &&
+              ('lastEvidenceLinkId' in incoming()) &&
+              isValidId(incoming().lastEvidenceLinkId) &&
+              (
+                (
+                  incoming().evidenceCount == existing().evidenceCount + 1 &&
+                  !exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
+                  existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
+                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)).data.transactionId == transactionId &&
+                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)).data.evidenceId == incoming().lastEvidenceLinkId
+                ) ||
+                (
+                  incoming().evidenceCount == existing().evidenceCount - 1 &&
+                  exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
+                  !existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId))
+                )
+              ) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'evidenceCount', 'lastEvidenceLinkId', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 5: Controlled single-step unresolvedComplaintCount sync atomically coupled to complaints/{id}
+            (
+              incoming().evidenceCount == existing().evidenceCount &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+              incoming().unresolvedComplaintCount >= 0 &&
+              ('lastComplaintId' in incoming()) &&
+              isValidId(incoming().lastComplaintId) &&
+              (
+                (
+                  incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount + 1 &&
+                  existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) &&
+                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId == transactionId &&
+                  isUnresolvedComplaintStatus(getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status) &&
+                  (
+                    !exists(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) ||
+                    get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId != transactionId ||
+                    !isUnresolvedComplaintStatus(get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status)
+                  )
+                ) ||
+                (
+                  incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount - 1 &&
+                  exists(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) &&
+                  get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId == transactionId &&
+                  isUnresolvedComplaintStatus(get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status) &&
+                  (
+                    !existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) ||
+                    getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId != transactionId ||
+                    !isUnresolvedComplaintStatus(getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status)
+                  )
+                )
+              ) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'unresolvedComplaintCount', 'lastComplaintId', 'updatedBy', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if false;
+
+        // Transaction Evidence Join Links (enforces unique evidence-per-transaction linkage)
+        match /evidenceLinks/{evidenceId} {
+          allow get: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(evidenceId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow list: if isValidId(workspaceId) && isValidId(transactionId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow create: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(evidenceId) &&
+            isVerifiedUser() &&
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+            isValidEvidenceLink(incoming(), workspaceId, transactionId, evidenceId) &&
+            incoming().linkedBy == request.auth.uid &&
+            incoming().linkedAt == request.time &&
+            exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
+            existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(evidenceId)) &&
+            (transactionId in getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(evidenceId)).data.transactionIds) &&
+            isAtomicEvidenceCountIncrement(workspaceId, transactionId, evidenceId);
+          allow update: if false;
+          allow delete: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(evidenceId) &&
+            isVerifiedUser() &&
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+            isAtomicEvidenceCountDecrementOrZero(workspaceId, transactionId, evidenceId);
+        }
+
+        // Transaction Evidence Checklists
+        match /checklists/{itemId} {
+          allow get: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(itemId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow list: if isValidId(workspaceId) && isValidId(transactionId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow create: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(itemId) &&
+            isVerifiedUser() &&
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+            isValidChecklistItem(incoming(), workspaceId, transactionId, itemId) &&
+            incoming().createdBy == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            (incoming().status in ['missing', 'linked_pending_review']) &&
+            (incoming().status == 'missing' || incoming().linkedEvidenceIds.size() > 0) &&
+            incoming().completedAt == null &&
+            incoming().completedBy == null &&
+            exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId));
+          allow update: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(itemId) &&
+            isVerifiedUser() &&
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+            isValidChecklistItem(incoming(), workspaceId, transactionId, itemId) &&
+            incoming().id == existing().id &&
+            incoming().workspaceId == existing().workspaceId &&
+            incoming().transactionId == existing().transactionId &&
+            incoming().createdBy == existing().createdBy &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            (incoming().status != 'completed' || incoming().linkedEvidenceIds.size() > 0) &&
+            (incoming().status != 'linked_pending_review' || incoming().linkedEvidenceIds.size() > 0) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'required', 'category', 'status',
+              'linkedEvidenceIds', 'updatedAt', 'completedAt', 'completedBy'
+            ]);
+          allow delete: if false;
+        }
+      }
+
+      // Workspace-Scoped Evidence Vault Metadata
+      match /evidence/{evidenceId} {
+        allow get: if isValidId(workspaceId) && isValidId(evidenceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if false;
+        allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
+          isValidEvidenceRecord(incoming(), workspaceId, evidenceId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().originalFileName == existing().originalFileName &&
+          incoming().safeFileName == existing().safeFileName &&
+          incoming().storagePath == existing().storagePath &&
+          incoming().fileSizeBytes == existing().fileSizeBytes &&
+          incoming().contentType == existing().contentType &&
+          incoming().fileExtension == existing().fileExtension &&
+          incoming().uploadedBy == existing().uploadedBy &&
+          incoming().uploadedByName == existing().uploadedByName &&
+          incoming().uploadedAt == existing().uploadedAt &&
+          incoming().hashAlgorithm == existing().hashAlgorithm &&
+          (existing().sha256 == '' || (incoming().sha256 == existing().sha256 && incoming().hashCalculatedAt == existing().hashCalculatedAt)) &&
+          incoming().integrityStatus == existing().integrityStatus &&
+          incoming().lastIntegrityCheckAt == existing().lastIntegrityCheckAt &&
+          incoming().extractionStatus == existing().extractionStatus &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (
+            // Action 1: Update metadata or human review status
+            (
+              existing().isArchived == false &&
+              incoming().isArchived == false &&
+              (incoming().reviewStatus in ['pending_review', 'verified', 'rejected']) &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'category', 'description', 'documentDate', 'referenceIdentifiers', 'reviewStatus', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 2: Link or unlink transactions
+            (
+              existing().isArchived == false &&
+              incoming().isArchived == false &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'transactionIds', 'primaryTransactionId', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 3: Soft Archive (owner, admin, manager only)
+            (
+              existing().isArchived == false &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+              incoming().isArchived == true &&
+              incoming().reviewStatus == 'archived' &&
+              incoming().archivedAt == request.time &&
+              incoming().archivedBy == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'isArchived', 'reviewStatus', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 5: Restore from archive (owner, admin, manager only)
+            (
+              existing().isArchived == true &&
+              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+              incoming().isArchived == false &&
+              incoming().reviewStatus == 'pending_review' &&
+              incoming().archivedAt == null &&
+              incoming().archivedBy == null &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'isArchived', 'reviewStatus', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Deterministic Matching Suggestions
+      match /matchingSuggestions/{suggestionId} {
+        allow get: if isValidId(workspaceId) && isValidId(suggestionId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(suggestionId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          isValidMatchingSuggestion(incoming(), workspaceId, suggestionId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (incoming().matchingStatus in ['suggested', 'needs_review', 'conflict']) &&
+          incoming().reviewedBy == null &&
+          incoming().reviewedAt == null &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(incoming().evidenceId)) &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(incoming().candidateTransactionId));
+        allow update: if isValidId(workspaceId) && isValidId(suggestionId) && isVerifiedUser() &&
+          isValidMatchingSuggestion(incoming(), workspaceId, suggestionId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().evidenceId == existing().evidenceId &&
+          incoming().candidateTransactionId == existing().candidateTransactionId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              (incoming().matchingStatus in ['confirmed', 'rejected']) &&
+              incoming().reviewedBy == request.auth.uid &&
+              incoming().reviewedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'matchingStatus', 'reviewedBy', 'reviewedAt', 'updatedAt'
+              ])
+            ) ||
+            (
+              (incoming().matchingStatus in ['suggested', 'needs_review', 'conflict']) &&
+              incoming().reviewedBy == null &&
+              incoming().reviewedAt == null &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'matchingStatus', 'deterministicScore', 'matchingSignals', 'conflictingSignals',
+                'explanation', 'evidenceUpdatedAtSnapshot', 'candidateTransactionReference',
+                'reviewedBy', 'reviewedAt', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Typed Evidence Relationships
+      match /evidenceRelationships/{relationshipId} {
+        allow get: if isValidId(workspaceId) && isValidId(relationshipId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(relationshipId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          isValidEvidenceRelationship(incoming(), workspaceId, relationshipId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (incoming().relationshipStatus in ['suggested', 'confirmed']) &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(incoming().sourceEvidenceId));
+        allow update: if isValidId(workspaceId) && isValidId(relationshipId) && isVerifiedUser() &&
+          isValidEvidenceRelationship(incoming(), workspaceId, relationshipId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+          incoming().id == existing().id &&
+          incoming().relationshipId == existing().relationshipId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().sourceEvidenceId == existing().sourceEvidenceId &&
+          incoming().targetType == existing().targetType &&
+          incoming().targetId == existing().targetId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'relationshipType', 'relationshipStatus', 'notes', 'updatedBy', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Complaints & Workflow Intelligence
+      match /complaints/{complaintId} {
+        allow get: if isValidId(workspaceId) && isValidId(complaintId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(complaintId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          isValidComplaint(incoming(), workspaceId, complaintId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().recordedAt == request.time &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (incoming().assignedTo == null || hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager'])) &&
+          (incoming().transactionId == null || exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(incoming().transactionId))) &&
+          (
+            incoming().transactionId == null ||
+            !isUnresolvedComplaintStatus(incoming().status) ||
+            isAtomicComplaintCountIncrement(workspaceId, incoming().transactionId, complaintId)
+          );
+        allow update: if isValidId(workspaceId) && isValidId(complaintId) && isVerifiedUser() &&
+          isValidComplaint(incoming(), workspaceId, complaintId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          incoming().id == existing().id &&
+          incoming().complaintId == existing().complaintId &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().recordedAt == existing().recordedAt &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (
+            (incoming().assignedTo == existing().assignedTo &&
+             incoming().assignedToName == existing().assignedToName) ||
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager'])
+          ) &&
+          (incoming().transactionId == null || exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(incoming().transactionId))) &&
+          (
+            incoming().transactionId == existing().transactionId
+              ? (
+                  incoming().transactionId == null ||
+                  isUnresolvedComplaintStatus(existing().status) == isUnresolvedComplaintStatus(incoming().status) ||
+                  (
+                    isUnresolvedComplaintStatus(incoming().status)
+                      ? isAtomicComplaintCountIncrement(workspaceId, incoming().transactionId, complaintId)
+                      : isAtomicComplaintCountDecrementOrZero(workspaceId, incoming().transactionId, complaintId)
+                  )
+                )
+              : (
+                  (
+                    existing().transactionId == null ||
+                    !isUnresolvedComplaintStatus(existing().status) ||
+                    isAtomicComplaintCountDecrementOrZero(workspaceId, existing().transactionId, complaintId)
+                  ) &&
+                  (
+                    incoming().transactionId == null ||
+                    !isUnresolvedComplaintStatus(incoming().status) ||
+                    isAtomicComplaintCountIncrement(workspaceId, incoming().transactionId, complaintId)
+                  )
+                )
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'transactionId', 'transactionReference', 'title', 'description',
+            'category', 'status', 'priority', 'reportedAt', 'customerReference',
+            'assignedTo', 'assignedToName', 'linkedEvidenceIds', 'resolutionSummary',
+            'updatedBy', 'updatedAt', 'resolvedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Append-Only Activity Events
+      match /activityEvents/{eventId} {
+        allow get: if isValidId(workspaceId) && isValidId(eventId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(eventId) && isVerifiedUser() &&
+          isValidActivityEvent(incoming(), workspaceId, eventId) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (
+            (
+              incoming().eventType == 'workspace.created' &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid
+            ) ||
+            (
+              incoming().eventType == 'workspace.updated' &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.status == 'active' &&
+              ('invitationId' in getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data) &&
+              (getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in ['admin', 'manager', 'analyst', 'contributor', 'member'])
+            ) ||
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member'])
+          );
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Generated Report Snapshots (Prompt 08)
+      match /reports/{reportId} {
+        allow get: if isValidId(workspaceId) && isValidId(reportId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(reportId) && isVerifiedUser() &&
+          isValidReport(incoming(), workspaceId, reportId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(reportId) && isVerifiedUser() &&
+          isValidReport(incoming(), workspaceId, reportId) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isArchived', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Workspace-Scoped Cryptographic Integrity Check Ledger (server-authoritative only)
+      match /integrityChecks/{checkId} {
+        allow get: if isValidId(workspaceId) && isValidId(checkId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Feature D: Smart Privacy Redaction Jobs, Masked Detections & Audit Trail (server-authoritative only)
+      match /redactionJobs/{jobId} {
+        allow get: if isValidId(workspaceId) && isValidId(jobId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+
+        match /detections/{detectionId} {
+          allow get: if isValidId(workspaceId) && isValidId(jobId) && isValidId(detectionId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow list: if isValidId(workspaceId) && isValidId(jobId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow create: if false;
+          allow update: if false;
+          allow delete: if false;
+        }
+      }
+
+      match /redactionAuditLogs/{logId} {
+        allow get: if isValidId(workspaceId) && isValidId(logId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Feature E: Server-only offline upload idempotency ledger (Admin SDK only; zero client access)
+      match /uploadIdempotency/{idempotencyKey} {
+        allow get: if false;
+        allow list: if false;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Feature I: Explainable Business Risk Radar Findings & Immutable Scan Logs
+      match /riskFindings/{findingId} {
+        allow get: if isValidId(workspaceId) && isValidId(findingId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(findingId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+          isValidRiskFinding(incoming(), workspaceId, findingId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          incoming().status == 'open' &&
+          incoming().reviewHistory.size() == 0 &&
+          (!('reviewedBy' in incoming()) || incoming().reviewedBy == null) &&
+          (!('reviewedAt' in incoming()) || incoming().reviewedAt == null) &&
+          (!('lastReviewEventId' in incoming()) || incoming().lastReviewEventId == null) &&
+          incoming().version == 0;
+        allow update: if isValidId(workspaceId) && isValidId(findingId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+          isValidRiskFinding(incoming(), workspaceId, findingId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().fingerprint == existing().fingerprint &&
+          incoming().ruleId == existing().ruleId &&
+          incoming().ruleVersion == existing().ruleVersion &&
+          incoming().category == existing().category &&
+          incoming().firstObservedAt == existing().firstObservedAt &&
+          incoming().reviewHistory == existing().reviewHistory &&
+          (!('createdBy' in existing()) || incoming().createdBy == existing().createdBy) &&
+          (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          (
+            // Action 1: Re-scan observation refresh (preserves human review state & frozen reviewHistory)
+            (
+              incoming().status == existing().status &&
+              (!('reviewedBy' in existing()) ? (!('reviewedBy' in incoming()) || incoming().reviewedBy == null) : incoming().reviewedBy == existing().reviewedBy) &&
+              (!('reviewedAt' in existing()) ? (!('reviewedAt' in incoming()) || incoming().reviewedAt == null) : incoming().reviewedAt == existing().reviewedAt) &&
+              (!('lastReviewEventId' in existing()) ? (!('lastReviewEventId' in incoming()) || incoming().lastReviewEventId == null) : incoming().lastReviewEventId == existing().lastReviewEventId) &&
+              (!('version' in existing()) || incoming().version == existing().version) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'severity', 'confidence', 'title', 'explanation', 'triggerCondition',
+                'investigationGuidance', 'supportingRecords', 'transactionIds',
+                'evidenceIds', 'complaintIds', 'detectedAt', 'lastObservedAt',
+                'baselineInfo', 'updatedBy', 'updatedAt'
+              ])
+            ) ||
+            // Action 2: Human review transition atomically coupled to an immutable reviewEvents/{eventId} document
+            (
+              isValidRiskStatusTransition(existing().status, incoming().status) &&
+              incoming().reviewedBy == request.auth.uid &&
+              incoming().reviewedAt == request.time &&
+              ('lastReviewEventId' in incoming()) &&
+              incoming().lastReviewEventId is string &&
+              isValidId(incoming().lastReviewEventId) &&
+              (
+                (!('version' in existing()) && incoming().version == 1) ||
+                (('version' in existing()) && existing().version is int && incoming().version == existing().version + 1)
+              ) &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/riskFindings/$(findingId)/reviewEvents/$(incoming().lastReviewEventId)) &&
+              isAtomicFindingReviewEvent(
+                getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/riskFindings/$(findingId)/reviewEvents/$(incoming().lastReviewEventId)),
+                findingId,
+                workspaceId,
+                request.auth.uid,
+                existing().status,
+                incoming().status,
+                incoming().version
+              ) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'reviewedBy', 'reviewerName', 'reviewedAt',
+                'reviewNotes', 'lastReviewEventId', 'version', 'updatedBy', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if false;
+
+        // Genuine append-only immutable human review audit trail subcollection
+        match /reviewEvents/{eventId} {
+          allow get: if isValidId(workspaceId) && isValidId(findingId) && isValidId(eventId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow list: if isValidId(workspaceId) && isValidId(findingId) &&
+            hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+          allow create: if isValidId(workspaceId) && isValidId(findingId) && isValidId(eventId) && isVerifiedUser() &&
+            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+            isValidRiskReviewEvent(incoming(), workspaceId, findingId, eventId) &&
+            incoming().reviewerUid == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            exists(/databases/$(database)/documents/workspaces/$(workspaceId)/riskFindings/$(findingId)) &&
+            isAtomicFindingReviewEventParent(
+              get(/databases/$(database)/documents/workspaces/$(workspaceId)/riskFindings/$(findingId)),
+              getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/riskFindings/$(findingId)),
+              incoming(),
+              eventId
+            );
+          allow update: if false;
+          allow delete: if false;
+        }
+      }
+
+      match /riskRadarScans/{scanId} {
+        allow get: if isValidId(workspaceId) && isValidId(scanId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow list: if isValidId(workspaceId) &&
+          hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(scanId) && isVerifiedUser() &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
+          isValidRiskRadarScan(incoming(), workspaceId, scanId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Collection Group Read Isolation for Workspace Checklist Summary Queries
+    match /{path=**}/checklists/{itemId} {
+      allow list: if isSignedIn() &&
+        isValidId(resource.data.workspaceId) &&
+        hasActiveMembership(resource.data.workspaceId) &&
+        isWorkspaceActive(resource.data.workspaceId);
+    }
+  }
+}

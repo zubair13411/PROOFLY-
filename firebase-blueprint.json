@@ -1,0 +1,1344 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile stored with strict owner/admin PII isolation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "jobTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "platformRole": {
+          "type": "string",
+          "enum": ["user", "super_admin"]
+        },
+        "defaultWorkspaceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "status", "platformRole", "createdAt", "updatedAt"]
+    },
+    "UserMembership": {
+      "title": "UserMembership",
+      "description": "Per-user workspace membership directory entry kept atomically synced with workspace members.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "workspaceSlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin", "manager", "analyst", "contributor", "member", "viewer"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "invited", "suspended", "removed"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "workspaceName", "workspaceSlug", "role", "status", "joinedAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Isolated multi-tenant business workspace root.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "businessType": {
+          "type": "string",
+          "enum": ["ecommerce", "clothing_brand", "electronics_retail", "distributor", "freelancer", "agency", "other"]
+        },
+        "industry": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "referencePrefix": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 8,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "defaultTransactionCategory": {
+          "type": "string",
+          "enum": ["physical_goods", "digital_goods", "service", "wholesale", "other"]
+        },
+        "aiHumanReviewRequired": {
+          "type": "boolean"
+        },
+        "aiAutoSuggestEnabled": {
+          "type": "boolean"
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "businessType",
+        "country",
+        "currency",
+        "timezone",
+        "referencePrefix",
+        "defaultTransactionCategory",
+        "aiHumanReviewRequired",
+        "aiAutoSuggestEnabled",
+        "onboardingCompleted",
+        "status",
+        "ownerUid",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Authoritative workspace membership & RBAC role document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin", "manager", "analyst", "contributor", "member", "viewer"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "invited", "suspended", "removed"]
+        },
+        "invitedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invitationId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "workspaceId", "email", "displayName", "role", "status", "joinedAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Canonical commercial transaction record scoped to a single workspace.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "transactionReference": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-_]+$"
+        },
+        "transactionCategory": {
+          "type": "string",
+          "enum": ["physical_goods", "digital_goods", "service", "wholesale", "other"]
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "orderReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "paymentReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "courierTrackingNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "customerReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sellerReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "productOrService": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPriceMinor": {
+          "type": "integer"
+        },
+        "totalAmountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$"
+        },
+        "orderDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "pending", "partially_paid", "paid", "refunded", "partially_refunded", "failed"]
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["not_applicable", "pending", "processing", "shipped", "delivered", "failed", "returned"]
+        },
+        "transactionStatus": {
+          "type": "string",
+          "enum": ["draft", "open", "completed", "disputed", "cancelled"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "isArchived": {
+          "type": "boolean"
+        },
+        "evidenceCount": {
+          "type": "integer"
+        },
+        "unresolvedComplaintCount": {
+          "type": "integer"
+        },
+        "lastEvidenceLinkId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastComplaintId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archivedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archivedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "transactionReference",
+        "transactionCategory",
+        "customerName",
+        "productOrService",
+        "quantity",
+        "unitPriceMinor",
+        "totalAmountMinor",
+        "currency",
+        "orderDate",
+        "paymentStatus",
+        "deliveryStatus",
+        "transactionStatus",
+        "isArchived",
+        "evidenceCount",
+        "unresolvedComplaintCount",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceActivityEvent": {
+      "title": "WorkspaceActivityEvent",
+      "description": "Append-only workspace and transaction activity event for timeline & audit tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "transactionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "transactionReference": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "entityType": {
+          "type": "string",
+          "enum": ["workspace", "transaction", "evidence", "checklist", "matching", "relationship", "complaint", "redaction"]
+        },
+        "entityId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "workspace.created",
+            "workspace.updated",
+            "transaction.created",
+            "transaction.updated",
+            "transaction.status_changed",
+            "transaction.archived",
+            "transaction.restored",
+            "evidence_upload_started",
+            "evidence_uploaded",
+            "evidence_linked",
+            "evidence_unlinked",
+            "evidence_archived",
+            "evidence_restored",
+            "evidence_hash_recorded",
+            "evidence_hash_rechecked",
+            "evidence_hash_mismatch",
+            "checklist_created",
+            "checklist_updated",
+            "checklist_completed",
+            "matching_suggested",
+            "matching_confirmed",
+            "matching_rejected",
+            "relationship_created",
+            "relationship_archived",
+            "complaint_created",
+            "complaint_updated",
+            "complaint_assigned",
+            "complaint_status_changed",
+            "complaint_evidence_linked",
+            "complaint_evidence_unlinked",
+            "complaint_resolved",
+            "redaction_scanned",
+            "redaction_reviewed",
+            "redaction_generated",
+            "redaction_failed"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "workspaceId", "eventType", "summary", "actorUid", "actorName", "createdAt"]
+    },
+    "EvidenceRecord": {
+      "title": "EvidenceRecord",
+      "description": "Workspace-scoped Evidence Vault file metadata, SHA-256 integrity state, and transaction links.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "originalFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "safeFileName": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 512
+        },
+        "fileSizeBytes": {
+          "type": "integer"
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "text/csv"]
+        },
+        "fileExtension": {
+          "type": "string",
+          "enum": ["pdf", "jpg", "jpeg", "png", "webp", "txt", "csv"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["invoice", "receipt", "payment_proof", "waybill", "delivery_confirmation", "customer_message", "refund_proof", "contract", "photo_proof", "other"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "documentDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "referenceIdentifiers": {
+          "type": "object",
+          "properties": {
+            "transactionId": { "type": "string", "maxLength": 128 },
+            "transactionReference": { "type": "string", "maxLength": 40 },
+            "orderReference": { "type": "string", "maxLength": 80 },
+            "invoiceNumber": { "type": "string", "maxLength": 80 },
+            "paymentReference": { "type": "string", "maxLength": 80 },
+            "courierTrackingNumber": { "type": "string", "maxLength": 80 },
+            "customerReference": { "type": "string", "maxLength": 80 },
+            "sellerReference": { "type": "string", "maxLength": 80 },
+            "customerName": { "type": "string", "maxLength": 120 },
+            "customerEmail": { "type": "string", "maxLength": 254 },
+            "customerPhone": { "type": "string", "maxLength": 32 },
+            "amountMinor": { "type": "integer" },
+            "currency": { "type": "string", "maxLength": 3 }
+          }
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "transactionIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "primaryTransactionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["pending_review", "verified", "rejected", "archived"]
+        },
+        "extractionStatus": {
+          "type": "string",
+          "enum": ["not_requested", "pending", "completed", "failed"]
+        },
+        "integrityStatus": {
+          "type": "string",
+          "enum": ["pending", "hash_recorded", "hash_matches", "hash_mismatch", "unavailable"]
+        },
+        "sha256": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "hashAlgorithm": {
+          "type": "string",
+          "enum": ["SHA-256"]
+        },
+        "hashCalculatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastIntegrityCheckAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "isArchived": {
+          "type": "boolean"
+        },
+        "archivedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archivedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isRedactedDerivative": {
+          "type": "boolean"
+        },
+        "originalEvidenceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "redactionJobId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "redactionVersion": {
+          "type": "integer"
+        },
+        "redactionVerificationStatus": {
+          "type": "string",
+          "enum": ["verified_redacted", "partial_warning", "unverified", "failed"]
+        },
+        "approvedDetectionCount": {
+          "type": "integer"
+        },
+        "redactedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "redactedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id", "workspaceId", "originalFileName", "safeFileName", "storagePath",
+        "fileSizeBytes", "contentType", "fileExtension", "category", "description",
+        "uploadedBy", "uploadedByName", "uploadedAt", "updatedAt", "updatedBy",
+        "transactionIds", "primaryTransactionId", "reviewStatus", "extractionStatus",
+        "integrityStatus", "sha256", "hashAlgorithm", "hashCalculatedAt",
+        "lastIntegrityCheckAt", "isArchived", "archivedAt", "archivedBy"
+      ]
+    },
+    "TransactionEvidenceLink": {
+      "title": "TransactionEvidenceLink",
+      "description": "Unique join record binding an EvidenceRecord to a Transaction for atomic evidenceCount consistency.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transactionId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "linkedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "linkedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "transactionId", "evidenceId", "linkedBy", "linkedAt"]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Deterministic transaction evidence checklist item linked to Evidence Vault items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transactionId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 500 },
+        "required": { "type": "boolean" },
+        "category": {
+          "type": "string",
+          "enum": ["invoice", "receipt", "payment_proof", "waybill", "delivery_confirmation", "customer_message", "refund_proof", "contract", "photo_proof", "other"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["missing", "linked_pending_review", "completed", "not_applicable"]
+        },
+        "linkedEvidenceIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "completedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id", "workspaceId", "transactionId", "title", "description", "required",
+        "category", "status", "linkedEvidenceIds", "createdAt", "updatedAt",
+        "createdBy", "completedAt", "completedBy"
+      ]
+    },
+    "MatchingSuggestion": {
+      "title": "MatchingSuggestion",
+      "description": "Deterministic evidence-to-transaction matching candidate requiring human confirmation or rejection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateTransactionId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateTransactionReference": { "type": "string", "maxLength": 40 },
+        "matchingStatus": { "type": "string", "enum": ["suggested", "needs_review", "conflict", "confirmed", "rejected"] },
+        "deterministicScore": { "type": "integer" },
+        "matchingSignals": { "type": "array", "items": { "type": "string" } },
+        "conflictingSignals": { "type": "array", "items": { "type": "string" } },
+        "explanation": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "evidenceUpdatedAtSnapshot": { "type": "string", "maxLength": 64 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "evidenceId", "candidateTransactionId", "matchingStatus",
+        "deterministicScore", "matchingSignals", "conflictingSignals", "explanation",
+        "evidenceUpdatedAtSnapshot", "reviewedBy", "reviewedAt", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "EvidenceRelationship": {
+      "title": "EvidenceRelationship",
+      "description": "Explicitly typed relationship linking an evidence record to a transaction, another evidence file, or a complaint.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relationshipId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceEvidenceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "enum": ["transaction", "evidence", "complaint"] },
+        "targetId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relationshipType": {
+          "type": "string",
+          "enum": ["supports", "payment_for", "delivery_for", "invoice_for", "communication_about", "disputes", "resolves", "references"]
+        },
+        "relationshipStatus": { "type": "string", "enum": ["suggested", "confirmed", "rejected", "archived"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "relationshipId", "workspaceId", "sourceEvidenceId", "targetType", "targetId",
+        "relationshipType", "relationshipStatus", "createdBy", "updatedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Workspace-scoped customer complaint or dispute record with evidence links and deterministic workflow intelligence.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "complaintId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transactionId": { "type": "string", "maxLength": 128 },
+        "transactionReference": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "category": {
+          "type": "string",
+          "enum": ["payment_issue", "delivery_issue", "product_issue", "refund_request", "order_dispute", "communication_issue", "other"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "under_review", "awaiting_customer", "awaiting_business", "resolved", "closed"]
+        },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "reportedAt": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "recordedAt": { "type": "string", "format": "date-time" },
+        "customerReference": { "type": "string", "maxLength": 80 },
+        "assignedTo": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 80 },
+        "linkedEvidenceIds": { "type": "array", "items": { "type": "string" } },
+        "resolutionSummary": { "type": "string", "maxLength": 1500 },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "resolvedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "complaintId", "workspaceId", "transactionId", "title", "description",
+        "category", "status", "priority", "reportedAt", "recordedAt",
+        "assignedTo", "linkedEvidenceIds", "createdBy", "updatedBy",
+        "createdAt", "updatedAt", "resolvedAt"
+      ]
+    },
+    "WorkspaceInvitation": {
+      "title": "WorkspaceInvitation",
+      "description": "SHA-256 token-hashed team invitation bound to an invited email address and RBAC role.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "workspaceSlug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "enum": ["admin", "manager", "analyst", "contributor", "member", "viewer"] },
+        "tokenHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked", "expired"] },
+        "invitedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invitedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "expiresAtTimestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore Timestamp mirror of expiresAt for server-side request.time rules enforcement."
+        },
+        "acceptedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "acceptedAt": { "type": "string", "format": "date-time" },
+        "revokedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "resentAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "workspaceName", "workspaceSlug", "email", "role",
+        "tokenHash", "status", "invitedBy", "invitedByName", "expiresAt", "expiresAtTimestamp", "createdAt", "updatedAt"
+      ]
+    },
+    "ShareLink": {
+      "title": "ShareLink",
+      "description": "Revocable, time-limited, SHA-256 token-hashed read-only share bundle record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resourceType": { "type": "string", "enum": ["bundle", "transaction", "evidence", "report", "dispute_packet"] },
+        "resourceIds": { "type": "array", "items": { "type": "string" } },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "tokenHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "passwordHash": { "type": "string", "maxLength": 256 },
+        "requiresPassword": { "type": "boolean" },
+        "recipientEmail": { "type": "string", "maxLength": 254 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "maxUses": { "type": "integer" },
+        "useCount": { "type": "integer" },
+        "isRevoked": { "type": "boolean" },
+        "allowDownload": { "type": "boolean" },
+        "redactedOnly": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "maxLength": 80 },
+        "lastAccessedAt": { "type": "string", "format": "date-time" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "revokedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "resourceType", "resourceIds", "title", "tokenHash",
+        "expiresAt", "maxUses", "useCount", "isRevoked", "allowDownload", "createdBy",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "GeneratedReport": {
+      "title": "GeneratedReport",
+      "description": "Structured snapshot report document containing point-in-time transaction dossiers, evidence manifests, or dispute packets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "reportType": {
+          "type": "string",
+          "enum": [
+            "transaction_dossier",
+            "evidence_inventory",
+            "dispute_packet",
+            "complaints_summary",
+            "integrity_audit",
+            "analytics_summary"
+          ]
+        },
+        "description": { "type": "string", "maxLength": 1000 },
+        "format": { "type": "string", "enum": ["pdf", "csv", "both"] },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["completed", "generating", "failed"] },
+        "isArchived": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "reportNumber", "title", "reportType", "format",
+        "summary", "status", "isArchived", "createdBy", "createdByName", "createdAt", "updatedAt"
+      ]
+    },
+    "IntegrityCheckRecord": {
+      "title": "IntegrityCheckRecord",
+      "description": "Server-written immutable log entry recording a byte-level SHA-256 integrity verification event against stored evidence.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidenceName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 64 },
+        "storagePath": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "recordedSha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "recomputedSha256": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["MATCH", "MISMATCH", "NOT_YET_CHECKED", "UNAVAILABLE"] },
+        "checkedBy": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "checkedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "checkedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "priorStatus": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id", "workspaceId", "evidenceId", "evidenceName", "category", "storagePath",
+        "recordedSha256", "recomputedSha256", "status", "checkedBy", "checkedByName",
+        "checkedAt", "createdAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Trusted server-written append-only security and governance audit log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "actorRole": { "type": "string", "maxLength": 32 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["workspace", "team", "sharing", "security", "integrity", "report", "redaction"] },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetLabel": { "type": "string", "maxLength": 160 },
+        "outcome": { "type": "string", "enum": ["success", "denied", "failed"] },
+        "summary": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "metadata": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "actorName", "actorRole", "action", "category",
+        "targetType", "outcome", "summary", "createdAt"
+      ]
+    },
+    "RedactionJob": {
+      "title": "RedactionJob",
+      "description": "Server-authoritative privacy scan and irreversible derivative redaction workflow state without storing plaintext PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originalFileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "originalContentType": { "type": "string", "maxLength": 80 },
+        "originalFileExtension": { "type": "string", "maxLength": 16 },
+        "originalFileSizeBytes": { "type": "integer" },
+        "originalSha256": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["scanned", "in_review", "generating", "completed", "failed"] },
+        "scanCompleteness": { "type": "string", "enum": ["complete", "partial", "unsupported", "failed"] },
+        "ocrStatus": { "type": "string", "enum": ["not_needed", "completed", "partial", "unavailable", "failed"] },
+        "pageCount": { "type": "integer" },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified_redacted", "partial_warning", "unverified", "failed"] },
+        "derivedEvidenceId": { "type": "string", "maxLength": 128 },
+        "derivedSha256": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "evidenceId", "status", "scanCompleteness",
+        "verificationStatus", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "RedactionDetection": {
+      "title": "RedactionDetection",
+      "description": "Masked privacy detection candidate or manual region tied to a redaction job (never stores full plaintext PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["personal", "financial", "business", "custom"] },
+        "subType": { "type": "string", "maxLength": 48 },
+        "maskedPreview": { "type": "string", "maxLength": 120 },
+        "matchSha256": { "type": "string", "maxLength": 64 },
+        "pageNumber": { "type": "integer" },
+        "confidence": { "type": "number" },
+        "reviewStatus": { "type": "string", "enum": ["pending_review", "approved", "rejected", "manually_added"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "jobId", "workspaceId", "evidenceId", "category",
+        "maskedPreview", "matchSha256", "pageNumber", "reviewStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "RedactionAuditLog": {
+      "title": "RedactionAuditLog",
+      "description": "Server-written immutable audit trail of privacy scans, reviews, and verified derivative generation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "jobId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 64 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 320 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "jobId", "evidenceId", "action", "actorUid", "summary", "createdAt"]
+    },
+    "UploadIdempotencyRecord": {
+      "title": "UploadIdempotencyRecord",
+      "description": "Server-authoritative idempotency ledger mapping offline clientRequestId keys to committed EvidenceRecord IDs and SHA-256 hashes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "evidenceId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "fileName": { "type": "string", "maxLength": 255 },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "evidenceId", "sha256", "fileName", "uploadedBy", "createdAt"]
+    },
+    "RiskFinding": {
+      "title": "RiskFinding",
+      "description": "Deterministic, explainable operational risk finding with strict finite-state review lifecycle and append-only audit trail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fingerprint": { "type": "string", "minLength": 2, "maxLength": 256 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "duplicate_payment", "unusual_refund", "delivery_failure", "amount_inconsistency",
+            "lifecycle_anomaly", "complaint_pattern", "operational_inconsistency", "historical_baseline"
+          ]
+        },
+        "ruleId": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "ruleVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+        "confidence": {
+          "type": "string",
+          "enum": ["strong_evidence", "moderate_evidence", "weak_evidence", "insufficient_information"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "under_review", "confirmed_anomaly", "false_positive", "resolved"]
+        },
+        "title": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "explanation": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "triggerCondition": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "investigationGuidance": { "type": "string", "minLength": 3, "maxLength": 1500 },
+        "supportingRecords": { "type": "array" },
+        "transactionIds": { "type": "array", "items": { "type": "string" } },
+        "evidenceIds": { "type": "array", "items": { "type": "string" } },
+        "complaintIds": { "type": "array", "items": { "type": "string" } },
+        "detectedAt": { "type": "string", "format": "date-time" },
+        "firstObservedAt": { "type": "string", "format": "date-time" },
+        "lastObservedAt": { "type": "string", "format": "date-time" },
+        "baselineInfo": { "type": "object" },
+        "featureBAttribution": { "type": "object" },
+        "version": { "type": "integer" },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewerName": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "reviewNotes": { "type": "string", "maxLength": 2000 },
+        "lastReviewEventId": { "type": "string", "maxLength": 128 },
+        "reviewHistory": { "type": "array" },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "updatedBy": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "fingerprint", "category", "ruleId", "ruleVersion",
+        "severity", "confidence", "status", "title", "explanation", "triggerCondition",
+        "investigationGuidance", "supportingRecords", "transactionIds", "evidenceIds",
+        "complaintIds", "detectedAt", "firstObservedAt", "lastObservedAt", "reviewHistory"
+      ]
+    },
+    "RiskRadarScan": {
+      "title": "RiskRadarScan",
+      "description": "Immutable execution audit snapshot of a deterministic workspace Risk Radar scan.",
+      "type": "object",
+      "properties": {
+        "scanId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scannedAt": { "type": "string", "format": "date-time" },
+        "transactionsScanned": { "type": "integer" },
+        "evidenceScanned": { "type": "integer" },
+        "complaintsScanned": { "type": "integer" },
+        "findingsDetected": { "type": "integer" },
+        "activeFindingsCount": { "type": "integer" },
+        "criticalHighCount": { "type": "integer" },
+        "underReviewCount": { "type": "integer" },
+        "resolvedCount": { "type": "integer" },
+        "scanDurationMs": { "type": "integer" },
+        "status": { "type": "string", "enum": ["complete", "partial", "failed"] },
+        "partialReason": { "type": "string", "maxLength": 500 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "pagesFetched": { "type": "integer" },
+        "findingIds": { "type": "array", "items": { "type": "string" } },
+        "createdBy": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "scanId", "workspaceId", "scannedAt", "transactionsScanned", "evidenceScanned",
+        "complaintsScanned", "findingsDetected", "activeFindingsCount", "criticalHighCount",
+        "underReviewCount", "resolvedCount", "scanDurationMs", "status", "createdBy", "createdAt"
+      ]
+    },
+    "RiskReviewEvent": {
+      "title": "RiskReviewEvent",
+      "description": "Immutable append-only human review transition event linked atomically to a RiskFinding.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "findingId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": {
+          "type": "string",
+          "enum": ["acknowledge", "mark_under_review", "confirm_anomaly", "mark_false_positive", "resolve", "reopen"]
+        },
+        "previousStatus": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "under_review", "confirmed_anomaly", "false_positive", "resolved"]
+        },
+        "nextStatus": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "under_review", "confirmed_anomaly", "false_positive", "resolved"]
+        },
+        "reviewerUid": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "findingVersion": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "workspaceId", "findingId", "action", "previousStatus", "nextStatus",
+        "reviewerUid", "reviewerName", "findingVersion", "timestamp", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles with strict owner/admin read-write isolation."
+    },
+    "/users/{uid}/memberships/{workspaceId}": {
+      "schema": { "$ref": "#/entities/UserMembership" },
+      "description": "User workspace membership index synchronized atomically with workspace member docs."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Business workspace configuration and ownership root."
+    },
+    "/workspaces/{workspaceId}/members/{uid}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authoritative workspace RBAC membership records."
+    },
+    "/workspaces/{workspaceId}/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/WorkspaceInvitation" },
+      "description": "Workspace team invitations with SHA-256 token hashes and email-bound acceptance."
+    },
+    "/workspaces/{workspaceId}/shareLinks/{shareId}": {
+      "schema": { "$ref": "#/entities/ShareLink" },
+      "description": "Workspace read-only external share bundle metadata with SHA-256 token hashes."
+    },
+    "/workspaces/{workspaceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Server-written append-only workspace administration, RBAC, and sharing audit trail."
+    },
+    "/workspaces/{workspaceId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/GeneratedReport" },
+      "description": "Workspace generated report snapshots and export history records."
+    },
+    "/workspaces/{workspaceId}/integrityChecks/{checkId}": {
+      "schema": { "$ref": "#/entities/IntegrityCheckRecord" },
+      "description": "Immutable workspace SHA-256 evidence integrity comparison history."
+    },
+    "/workspaces/{workspaceId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Workspace-scoped transaction ledger records."
+    },
+    "/workspaces/{workspaceId}/transactions/{transactionId}/evidenceLinks/{evidenceId}": {
+      "schema": { "$ref": "#/entities/TransactionEvidenceLink" },
+      "description": "Unique join links tying EvidenceRecord documents to a transaction."
+    },
+    "/workspaces/{workspaceId}/transactions/{transactionId}/checklists/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistItem" },
+      "description": "Transaction-scoped evidence checklist items and completion state."
+    },
+    "/workspaces/{workspaceId}/evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/EvidenceRecord" },
+      "description": "Workspace-scoped Evidence Vault file metadata and SHA-256 integrity records."
+    },
+    "/workspaces/{workspaceId}/matchingSuggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/MatchingSuggestion" },
+      "description": "Deterministic evidence-to-transaction matching suggestions requiring human review."
+    },
+    "/workspaces/{workspaceId}/evidenceRelationships/{relationshipId}": {
+      "schema": { "$ref": "#/entities/EvidenceRelationship" },
+      "description": "Typed relationships connecting evidence files to transactions, evidence, or complaints."
+    },
+    "/workspaces/{workspaceId}/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Workspace-scoped customer complaint records with linked evidence and workflow indicators."
+    },
+    "/workspaces/{workspaceId}/activityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/WorkspaceActivityEvent" },
+      "description": "Append-only chronological audit events scoped to a workspace."
+    },
+    "/workspaces/{workspaceId}/redactionJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/RedactionJob" },
+      "description": "Server-authoritative privacy redaction job metadata and verification states."
+    },
+    "/workspaces/{workspaceId}/redactionJobs/{jobId}/detections/{detectionId}": {
+      "schema": { "$ref": "#/entities/RedactionDetection" },
+      "description": "Masked sensitive detections and manual regions scoped to a redaction job."
+    },
+    "/workspaces/{workspaceId}/redactionAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/RedactionAuditLog" },
+      "description": "Immutable privacy redaction action and verification audit trail."
+    },
+    "/workspaces/{workspaceId}/uploadIdempotency/{idempotencyKey}": {
+      "schema": { "$ref": "#/entities/UploadIdempotencyRecord" },
+      "description": "Server-only upload idempotency records used to deduplicate retried offline evidence sync uploads."
+    },
+    "/workspaces/{workspaceId}/riskFindings/{findingId}": {
+      "schema": { "$ref": "#/entities/RiskFinding" },
+      "description": "Explainable Risk Radar operational risk findings with RBAC-protected finite-state review lifecycle and frozen legacy reviewHistory."
+    },
+    "/workspaces/{workspaceId}/riskFindings/{findingId}/reviewEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/RiskReviewEvent" },
+      "description": "Immutable append-only subcollection of human review transition events atomically coupled to parent RiskFinding status and version."
+    },
+    "/workspaces/{workspaceId}/riskRadarScans/{scanId}": {
+      "schema": { "$ref": "#/entities/RiskRadarScan" },
+      "description": "Immutable workspace Risk Radar scan execution summary logs."
+    }
+  }
+}
