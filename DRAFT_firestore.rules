@@ -1237,9 +1237,7 @@ service cloud.firestore {
             incoming().linkedBy == request.auth.uid &&
             incoming().linkedAt == request.time &&
             exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
-            existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(evidenceId)) &&
-            (transactionId in getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(evidenceId)).data.transactionIds) &&
-            isAtomicEvidenceCountIncrement(workspaceId, transactionId, evidenceId);
+            existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/evidence/$(evidenceId));
           allow update: if false;
           allow delete: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(evidenceId) &&
             isVerifiedUser() &&
@@ -1440,7 +1438,15 @@ service cloud.firestore {
           hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
         allow create: if isValidId(workspaceId) && isValidId(complaintId) && isVerifiedUser() &&
           hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
-          isValidComplaint(incoming(), workspaceId, complaintId) &&
+          incoming().keys().hasAll([
+            'id', 'complaintId', 'workspaceId', 'transactionId', 'title', 'description',
+            'category', 'status', 'priority', 'reportedAt', 'recordedAt',
+            'assignedTo', 'assignedToName', 'linkedEvidenceIds', 'createdBy',
+            'updatedBy', 'createdAt', 'updatedAt', 'resolvedAt'
+          ]) &&
+          incoming().id == complaintId &&
+          incoming().complaintId == complaintId &&
+          incoming().workspaceId == workspaceId &&
           incoming().createdBy == request.auth.uid &&
           incoming().updatedBy == request.auth.uid &&
           incoming().recordedAt == request.time &&
