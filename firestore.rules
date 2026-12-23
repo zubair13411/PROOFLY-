@@ -1159,68 +1159,6 @@ service cloud.firestore {
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
               ])
-            ) ||
-            // Action 4: Controlled single-step evidenceCount sync atomically coupled to evidenceLinks/{id}
-            (
-              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
-              hasActiveMembership(workspaceId) &&
-              (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'contributor', 'member']) &&
-              incoming().evidenceCount >= 0 &&
-              ('lastEvidenceLinkId' in incoming()) &&
-              isValidId(incoming().lastEvidenceLinkId) &&
-              (
-                (
-                  incoming().evidenceCount == existing().evidenceCount + 1 &&
-                  !exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
-                  existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
-                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)).data.transactionId == transactionId &&
-                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)).data.evidenceId == incoming().lastEvidenceLinkId
-                ) ||
-                (
-                  incoming().evidenceCount == existing().evidenceCount - 1 &&
-                  exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
-                  !existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId))
-                )
-              ) &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'evidenceCount', 'lastEvidenceLinkId', 'updatedBy', 'updatedAt'
-              ])
-            ) ||
-            // Action 5: Controlled single-step unresolvedComplaintCount sync atomically coupled to complaints/{id}
-            (
-              incoming().evidenceCount == existing().evidenceCount &&
-              hasActiveMembership(workspaceId) &&
-              (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
-              incoming().unresolvedComplaintCount >= 0 &&
-              ('lastComplaintId' in incoming()) &&
-              isValidId(incoming().lastComplaintId) &&
-              (
-                (
-                  incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount + 1 &&
-                  existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) &&
-                  getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId == transactionId &&
-                  isUnresolvedComplaintStatus(getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status) &&
-                  (
-                    !exists(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) ||
-                    get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId != transactionId ||
-                    !isUnresolvedComplaintStatus(get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status)
-                  )
-                ) ||
-                (
-                  incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount - 1 &&
-                  exists(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) &&
-                  get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId == transactionId &&
-                  isUnresolvedComplaintStatus(get(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status) &&
-                  (
-                    !existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) ||
-                    getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.transactionId != transactionId ||
-                    !isUnresolvedComplaintStatus(getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)).data.status)
-                  )
-                )
-              ) &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'unresolvedComplaintCount', 'lastComplaintId', 'updatedBy', 'updatedAt'
-              ])
             )
           );
         allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
