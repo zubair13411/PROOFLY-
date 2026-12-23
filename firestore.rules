@@ -1107,6 +1107,19 @@ service cloud.firestore {
             'id', 'workspaceId', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt',
             'isArchived', 'evidenceCount', 'unresolvedComplaintCount'
           ]) &&
+          incoming().evidenceCount is int &&
+          incoming().unresolvedComplaintCount is int &&
+          incoming().keys().hasOnly([
+            'id', 'workspaceId', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt',
+            'transactionReference', 'transactionCategory', 'customerName', 'customerEmail',
+            'customerPhone', 'orderReference', 'invoiceNumber', 'paymentReference',
+            'courierTrackingNumber', 'customerReference', 'sellerReference',
+            'productOrService', 'description', 'quantity', 'unitPriceMinor',
+            'totalAmountMinor', 'currency', 'orderDate', 'paymentMethod',
+            'paymentStatus', 'deliveryStatus', 'transactionStatus', 'notes',
+            'isArchived', 'archivedAt', 'archivedBy', 'evidenceCount',
+            'unresolvedComplaintCount', 'lastEvidenceLinkId', 'lastComplaintId'
+          ]) &&
           incoming().id == transactionId &&
           incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
@@ -1639,6 +1652,15 @@ service cloud.firestore {
             'investigationGuidance', 'supportingRecords', 'transactionIds', 'evidenceIds',
             'complaintIds', 'detectedAt', 'firstObservedAt', 'lastObservedAt', 'reviewHistory'
           ]) &&
+          incoming().keys().hasOnly([
+            'id', 'workspaceId', 'fingerprint', 'category', 'ruleId', 'ruleVersion',
+            'severity', 'confidence', 'status', 'title', 'explanation', 'triggerCondition',
+            'investigationGuidance', 'supportingRecords', 'transactionIds', 'evidenceIds',
+            'complaintIds', 'detectedAt', 'firstObservedAt', 'lastObservedAt',
+            'baselineInfo', 'featureBAttribution', 'version', 'reviewedBy',
+            'reviewerName', 'reviewedAt', 'reviewNotes', 'lastReviewEventId',
+            'reviewHistory', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+          ]) &&
           incoming().id == findingId &&
           incoming().workspaceId == workspaceId &&
           incoming().createdBy == request.auth.uid &&
@@ -1730,6 +1752,13 @@ service cloud.firestore {
               'id', 'workspaceId', 'findingId', 'action', 'previousStatus', 'nextStatus',
               'reviewerUid', 'reviewerName', 'findingVersion', 'timestamp', 'createdAt'
             ]) &&
+            incoming().keys().hasOnly([
+              'id', 'workspaceId', 'findingId', 'action', 'previousStatus', 'nextStatus',
+              'reviewerUid', 'reviewerName', 'notes', 'findingVersion', 'timestamp', 'createdAt'
+            ]) &&
+            isValidRiskReviewAction(incoming().action, incoming().previousStatus, incoming().nextStatus) &&
+            incoming().findingVersion is int &&
+            incoming().findingVersion >= 1 &&
             incoming().id == eventId &&
             incoming().workspaceId == workspaceId &&
             incoming().findingId == findingId &&
