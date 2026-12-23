@@ -1120,7 +1120,8 @@ service cloud.firestore {
               incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
               existing().isArchived == false &&
               existing().transactionStatus != 'cancelled' &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+              hasActiveMembership(workspaceId) &&
+              (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'contributor', 'member']) &&
               incoming().isArchived == false &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'transactionReference', 'transactionCategory', 'customerName',
@@ -1162,7 +1163,8 @@ service cloud.firestore {
             // Action 4: Controlled single-step evidenceCount sync atomically coupled to evidenceLinks/{id}
             (
               incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+              hasActiveMembership(workspaceId) &&
+              (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'contributor', 'member']) &&
               incoming().evidenceCount >= 0 &&
               ('lastEvidenceLinkId' in incoming()) &&
               isValidId(incoming().lastEvidenceLinkId) &&
@@ -1187,7 +1189,8 @@ service cloud.firestore {
             // Action 5: Controlled single-step unresolvedComplaintCount sync atomically coupled to complaints/{id}
             (
               incoming().evidenceCount == existing().evidenceCount &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+              hasActiveMembership(workspaceId) &&
+              (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
               incoming().unresolvedComplaintCount >= 0 &&
               ('lastComplaintId' in incoming()) &&
               isValidId(incoming().lastComplaintId) &&
@@ -1254,7 +1257,8 @@ service cloud.firestore {
           incoming().updatedBy == request.auth.uid &&
           incoming().updatedAt == request.time &&
           incoming().evidenceCount == existing().evidenceCount &&
-          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          hasActiveMembership(workspaceId) &&
+          (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
           incoming().unresolvedComplaintCount >= 0 &&
           ('lastComplaintId' in incoming()) &&
           isValidId(incoming().lastComplaintId) &&
@@ -1282,8 +1286,13 @@ service cloud.firestore {
             hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
           allow create: if isValidId(workspaceId) && isValidId(transactionId) && isValidId(evidenceId) &&
             isVerifiedUser() &&
-            hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
-            isValidEvidenceLink(incoming(), workspaceId, transactionId, evidenceId) &&
+            hasActiveMembership(workspaceId) &&
+            (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+            incoming().keys().hasAll(['id', 'workspaceId', 'transactionId', 'evidenceId', 'linkedBy', 'linkedAt']) &&
+            incoming().id == evidenceId &&
+            incoming().workspaceId == workspaceId &&
+            incoming().transactionId == transactionId &&
+            incoming().evidenceId == evidenceId &&
             incoming().linkedBy == request.auth.uid &&
             incoming().linkedAt == request.time &&
             exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)) &&
@@ -1373,9 +1382,6 @@ service cloud.firestore {
         allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
           incoming().id == existing().id &&
           incoming().workspaceId == existing().workspaceId &&
-          incoming().integrityStatus == existing().integrityStatus &&
-          incoming().lastIntegrityCheckAt == existing().lastIntegrityCheckAt &&
-          incoming().extractionStatus == existing().extractionStatus &&
           incoming().updatedBy == request.auth.uid &&
           incoming().updatedAt == request.time &&
           existing().isArchived == false &&
