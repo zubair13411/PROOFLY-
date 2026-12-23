@@ -10,3 +10,18 @@ regexes = [
   '''MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCtestonly00000''',
   '''AIzaFakeSecretGeminiKeyNeverLeakThis0011223344''',
 ]
+
+[[allowlists]]
+description = "Deliberate fake credentials and public Firebase browser configuration"
+paths = [
+  '''^firebase-applet-config\.json$''',
+  '''^src/server/envConfig\.ts$''',
+  '''^src/server/evidenceGateway\.test\.ts$''',
+  '''^src/server/handlers/adminAndSharing\.test\.ts$''',
+]
+regexes = [
+  '''AIzaSyDZdFzlOKe2jJTy_jFHtUi3Ryg3fU6uaAc''',
+  '''-----BEGIN (RSA )?PRIVATE KEY-----''',
+  '''abcdef0123456789abcdef0123456789abcdef01''',
+  '''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''',
+]
