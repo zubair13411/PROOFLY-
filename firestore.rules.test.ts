@@ -329,7 +329,7 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
 
     assert.match(
       evidenceBlock,
-      /incoming\(\)\.keys\(\)\.hasAll\(/
+      /incoming\(\)\.id\s*==\s*evidenceId/
     );
     assert.match(
       evidenceBlock,

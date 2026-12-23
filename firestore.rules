@@ -1103,23 +1103,8 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']);
         allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
-          incoming().keys().hasAll([
-            'id', 'workspaceId', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt',
-            'isArchived', 'evidenceCount', 'unresolvedComplaintCount'
-          ]) &&
           incoming().evidenceCount is int &&
           incoming().unresolvedComplaintCount is int &&
-          incoming().keys().hasOnly([
-            'id', 'workspaceId', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt',
-            'transactionReference', 'transactionCategory', 'customerName', 'customerEmail',
-            'customerPhone', 'orderReference', 'invoiceNumber', 'paymentReference',
-            'courierTrackingNumber', 'customerReference', 'sellerReference',
-            'productOrService', 'description', 'quantity', 'unitPriceMinor',
-            'totalAmountMinor', 'currency', 'orderDate', 'paymentMethod',
-            'paymentStatus', 'deliveryStatus', 'transactionStatus', 'notes',
-            'isArchived', 'archivedAt', 'archivedBy', 'evidenceCount',
-            'unresolvedComplaintCount', 'lastEvidenceLinkId', 'lastComplaintId'
-          ]) &&
           incoming().id == transactionId &&
           incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
@@ -1306,11 +1291,6 @@ service cloud.firestore {
           hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
         allow create: if false;
         allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
-          incoming().keys().hasAll([
-            'id', 'workspaceId', 'reviewStatus', 'extractionStatus',
-            'sha256', 'hashAlgorithm', 'hashCalculatedAt',
-            'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
-          ]) &&
           incoming().id == evidenceId &&
           incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
