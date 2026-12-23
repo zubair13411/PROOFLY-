@@ -1220,6 +1220,58 @@ service cloud.firestore {
               ])
             )
           );
+        allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+          incoming().evidenceCount >= 0 &&
+          ('lastEvidenceLinkId' in incoming()) &&
+          isValidId(incoming().lastEvidenceLinkId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'evidenceCount', 'lastEvidenceLinkId', 'updatedBy', 'updatedAt'
+          ]) &&
+          (
+            (
+              incoming().evidenceCount == existing().evidenceCount + 1 &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId))
+            ) ||
+            (
+              incoming().evidenceCount == existing().evidenceCount - 1 &&
+              exists(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId)) &&
+              !existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/transactions/$(transactionId)/evidenceLinks/$(incoming().lastEvidenceLinkId))
+            )
+          );
+        allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().evidenceCount == existing().evidenceCount &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          incoming().unresolvedComplaintCount >= 0 &&
+          ('lastComplaintId' in incoming()) &&
+          isValidId(incoming().lastComplaintId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'unresolvedComplaintCount', 'lastComplaintId', 'updatedBy', 'updatedAt'
+          ]) &&
+          (
+            (
+              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount + 1 &&
+              existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId))
+            ) ||
+            (
+              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount - 1 &&
+              exists(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId)) &&
+              !existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/complaints/$(incoming().lastComplaintId))
+            )
+          );
         allow delete: if false;
 
         // Transaction Evidence Join Links (enforces unique evidence-per-transaction linkage)
@@ -1311,51 +1363,55 @@ service cloud.firestore {
           incoming().extractionStatus == existing().extractionStatus &&
           incoming().updatedBy == request.auth.uid &&
           incoming().updatedAt == request.time &&
-          (
-            // Action 1: Update metadata or human review status
-            (
-              existing().isArchived == false &&
-              incoming().isArchived == false &&
-              (incoming().reviewStatus in ['pending_review', 'verified', 'rejected']) &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'category', 'description', 'documentDate', 'referenceIdentifiers', 'reviewStatus', 'updatedBy', 'updatedAt'
-              ])
-            ) ||
-            // Action 2: Link or unlink transactions
-            (
-              existing().isArchived == false &&
-              incoming().isArchived == false &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'transactionIds', 'primaryTransactionId', 'updatedBy', 'updatedAt'
-              ])
-            ) ||
-            // Action 3: Soft Archive (owner, admin, manager only)
-            (
-              existing().isArchived == false &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
-              incoming().isArchived == true &&
-              incoming().reviewStatus == 'archived' &&
-              incoming().archivedAt == request.time &&
-              incoming().archivedBy == request.auth.uid &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'isArchived', 'reviewStatus', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
-              ])
-            ) ||
-            // Action 5: Restore from archive (owner, admin, manager only)
-            (
-              existing().isArchived == true &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
-              incoming().isArchived == false &&
-              incoming().reviewStatus == 'pending_review' &&
-              incoming().archivedAt == null &&
-              incoming().archivedBy == null &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'isArchived', 'reviewStatus', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
-              ])
-            )
-          );
+          existing().isArchived == false &&
+          incoming().isArchived == false &&
+          (incoming().reviewStatus in ['pending_review', 'verified', 'rejected']) &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'contributor', 'member']) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'description', 'documentDate', 'referenceIdentifiers', 'reviewStatus', 'updatedBy', 'updatedAt'
+          ]);
+        allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().integrityStatus == existing().integrityStatus &&
+          incoming().lastIntegrityCheckAt == existing().lastIntegrityCheckAt &&
+          incoming().extractionStatus == existing().extractionStatus &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          existing().isArchived == false &&
+          incoming().isArchived == false &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'transactionIds', 'primaryTransactionId', 'updatedBy', 'updatedAt'
+          ]);
+        allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          existing().isArchived == false &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          incoming().isArchived == true &&
+          incoming().reviewStatus == 'archived' &&
+          incoming().archivedAt == request.time &&
+          incoming().archivedBy == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isArchived', 'reviewStatus', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+          ]);
+        allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          existing().isArchived == true &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          incoming().isArchived == false &&
+          incoming().reviewStatus == 'pending_review' &&
+          incoming().archivedAt == null &&
+          incoming().archivedBy == null &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isArchived', 'reviewStatus', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+          ]);
         allow delete: if false;
       }
 
