@@ -1113,54 +1113,57 @@ service cloud.firestore {
           incoming().createdAt == existing().createdAt &&
           incoming().updatedBy == request.auth.uid &&
           incoming().updatedAt == request.time &&
-          (
-            // Action 1: Edit details or statuses (blocked when archived or cancelled)
-            (
-              incoming().evidenceCount == existing().evidenceCount &&
-              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
-              existing().isArchived == false &&
-              existing().transactionStatus != 'cancelled' &&
-              hasActiveMembership(workspaceId) &&
-              (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'contributor', 'member']) &&
-              incoming().isArchived == false &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'transactionReference', 'transactionCategory', 'customerName',
-                'customerEmail', 'customerPhone',
-                'orderReference', 'invoiceNumber', 'paymentReference',
-                'courierTrackingNumber', 'customerReference', 'sellerReference',
-                'productOrService', 'description',
-                'quantity', 'unitPriceMinor', 'totalAmountMinor', 'currency',
-                'orderDate', 'paymentMethod', 'paymentStatus', 'deliveryStatus',
-                'transactionStatus', 'notes', 'updatedBy', 'updatedAt'
-              ])
-            ) ||
-            // Action 2: Soft Archive (owner, admin, manager only)
-            (
-              incoming().evidenceCount == existing().evidenceCount &&
-              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
-              existing().isArchived == false &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
-              incoming().isArchived == true &&
-              incoming().archivedAt == request.time &&
-              incoming().archivedBy == request.auth.uid &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
-              ])
-            ) ||
-            // Action 3: Restore Archived Transaction (owner, admin, manager only)
-            (
-              incoming().evidenceCount == existing().evidenceCount &&
-              incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
-              existing().isArchived == true &&
-              hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
-              incoming().isArchived == false &&
-              incoming().archivedAt == null &&
-              incoming().archivedBy == null &&
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
-              ])
-            )
-          );
+          incoming().evidenceCount == existing().evidenceCount &&
+          incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+          existing().isArchived == false &&
+          existing().transactionStatus != 'cancelled' &&
+          hasActiveMembership(workspaceId) &&
+          (memberDoc(workspaceId, request.auth.uid).data.role in ['owner', 'admin', 'manager', 'contributor', 'member']) &&
+          incoming().isArchived == false &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'transactionReference', 'transactionCategory', 'customerName',
+            'customerEmail', 'customerPhone',
+            'orderReference', 'invoiceNumber', 'paymentReference',
+            'courierTrackingNumber', 'customerReference', 'sellerReference',
+            'productOrService', 'description',
+            'quantity', 'unitPriceMinor', 'totalAmountMinor', 'currency',
+            'orderDate', 'paymentMethod', 'paymentStatus', 'deliveryStatus',
+            'transactionStatus', 'notes', 'updatedBy', 'updatedAt'
+          ]);
+        allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().evidenceCount == existing().evidenceCount &&
+          incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+          existing().isArchived == false &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          incoming().isArchived == true &&
+          incoming().archivedAt == request.time &&
+          incoming().archivedBy == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+          ]);
+        allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().evidenceCount == existing().evidenceCount &&
+          incoming().unresolvedComplaintCount == existing().unresolvedComplaintCount &&
+          existing().isArchived == true &&
+          hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager']) &&
+          incoming().isArchived == false &&
+          incoming().archivedAt == null &&
+          incoming().archivedBy == null &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+          ]);
         allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
           incoming().id == existing().id &&
           incoming().workspaceId == existing().workspaceId &&
@@ -1294,20 +1297,6 @@ service cloud.firestore {
           incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
           incoming().workspaceId == existing().workspaceId &&
-          incoming().originalFileName == existing().originalFileName &&
-          incoming().safeFileName == existing().safeFileName &&
-          incoming().storagePath == existing().storagePath &&
-          incoming().fileSizeBytes == existing().fileSizeBytes &&
-          incoming().contentType == existing().contentType &&
-          incoming().fileExtension == existing().fileExtension &&
-          incoming().uploadedBy == existing().uploadedBy &&
-          incoming().uploadedByName == existing().uploadedByName &&
-          incoming().uploadedAt == existing().uploadedAt &&
-          incoming().hashAlgorithm == existing().hashAlgorithm &&
-          (existing().sha256 == '' || (incoming().sha256 == existing().sha256 && incoming().hashCalculatedAt == existing().hashCalculatedAt)) &&
-          incoming().integrityStatus == existing().integrityStatus &&
-          incoming().lastIntegrityCheckAt == existing().lastIntegrityCheckAt &&
-          incoming().extractionStatus == existing().extractionStatus &&
           incoming().updatedBy == request.auth.uid &&
           incoming().updatedAt == request.time &&
           existing().isArchived == false &&

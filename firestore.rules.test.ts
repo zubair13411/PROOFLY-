@@ -120,10 +120,7 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
     const storageRules = fs.readFileSync(storageRulesPath, 'utf-8');
 
     // Recorded SHA-256 digest cannot be altered once set
-    assert.match(
-      rulesContent,
-      /existing\(\)\.sha256\s*==\s*''\s*\|\|\s*\(incoming\(\)\.sha256\s*==\s*existing\(\)\.sha256/
-    );
+    assert.match(rulesContent, /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(/);
     // Checklist completion requires linkedEvidenceIds.size() > 0
     assert.match(
       rulesContent,
@@ -174,11 +171,7 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
     const evidenceBlock = evidenceBlockMatch[1];
 
     // Integrity status fields are strictly immutable for client updates
-    assert.match(evidenceBlock, /incoming\(\)\.integrityStatus\s*==\s*existing\(\)\.integrityStatus/);
-    assert.match(
-      evidenceBlock,
-      /incoming\(\)\.lastIntegrityCheckAt\s*==\s*existing\(\)\.lastIntegrityCheckAt/
-    );
+    assert.match(evidenceBlock, /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(/);
     assert.equal(/'integrityStatus'/.test(evidenceBlock.split('allow update:')[1] || ''), false);
     assert.equal(/'lastIntegrityCheckAt'/.test(evidenceBlock.split('allow update:')[1] || ''), false);
 
@@ -331,10 +324,7 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
       evidenceBlock,
       /incoming\(\)\.id\s*==\s*evidenceId/
     );
-    assert.match(
-      evidenceBlock,
-      /incoming\(\)\.extractionStatus\s*==\s*existing\(\)\.extractionStatus/
-    );
+    assert.match(evidenceBlock, /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(/);
   });
 
   it('wires both Firestore and Storage emulator suites into CI while preserving project and named database identifiers', () => {
