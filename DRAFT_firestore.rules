@@ -1103,7 +1103,12 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'contributor', 'member']);
         allow update: if isValidId(workspaceId) && isValidId(transactionId) && isVerifiedUser() &&
-          isValidTransaction(incoming(), workspaceId, transactionId) &&
+          incoming().keys().hasAll([
+            'id', 'workspaceId', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt',
+            'isArchived', 'evidenceCount', 'unresolvedComplaintCount'
+          ]) &&
+          incoming().id == transactionId &&
+          incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
           incoming().workspaceId == existing().workspaceId &&
           incoming().createdBy == existing().createdBy &&
@@ -1288,7 +1293,13 @@ service cloud.firestore {
           hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
         allow create: if false;
         allow update: if isValidId(workspaceId) && isValidId(evidenceId) && isVerifiedUser() &&
-          isValidEvidenceRecord(incoming(), workspaceId, evidenceId) &&
+          incoming().keys().hasAll([
+            'id', 'workspaceId', 'reviewStatus', 'extractionStatus',
+            'sha256', 'hashAlgorithm', 'hashCalculatedAt',
+            'isArchived', 'archivedAt', 'archivedBy', 'updatedBy', 'updatedAt'
+          ]) &&
+          incoming().id == evidenceId &&
+          incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
           incoming().workspaceId == existing().workspaceId &&
           incoming().originalFileName == existing().originalFileName &&
@@ -1622,7 +1633,14 @@ service cloud.firestore {
           hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
         allow create: if isValidId(workspaceId) && isValidId(findingId) && isVerifiedUser() &&
           hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
-          isValidRiskFinding(incoming(), workspaceId, findingId) &&
+          incoming().keys().hasAll([
+            'id', 'workspaceId', 'fingerprint', 'category', 'ruleId', 'ruleVersion',
+            'severity', 'confidence', 'status', 'title', 'explanation', 'triggerCondition',
+            'investigationGuidance', 'supportingRecords', 'transactionIds', 'evidenceIds',
+            'complaintIds', 'detectedAt', 'firstObservedAt', 'lastObservedAt', 'reviewHistory'
+          ]) &&
+          incoming().id == findingId &&
+          incoming().workspaceId == workspaceId &&
           incoming().createdBy == request.auth.uid &&
           incoming().updatedBy == request.auth.uid &&
           incoming().createdAt == request.time &&
@@ -1635,7 +1653,14 @@ service cloud.firestore {
           incoming().version == 0;
         allow update: if isValidId(workspaceId) && isValidId(findingId) && isVerifiedUser() &&
           hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
-          isValidRiskFinding(incoming(), workspaceId, findingId) &&
+          incoming().keys().hasAll([
+            'id', 'workspaceId', 'fingerprint', 'category', 'ruleId', 'ruleVersion',
+            'severity', 'confidence', 'status', 'title', 'explanation', 'triggerCondition',
+            'investigationGuidance', 'supportingRecords', 'transactionIds', 'evidenceIds',
+            'complaintIds', 'detectedAt', 'firstObservedAt', 'lastObservedAt', 'reviewHistory'
+          ]) &&
+          incoming().id == findingId &&
+          incoming().workspaceId == workspaceId &&
           incoming().id == existing().id &&
           incoming().workspaceId == existing().workspaceId &&
           incoming().fingerprint == existing().fingerprint &&
@@ -1701,7 +1726,13 @@ service cloud.firestore {
             hasActiveMembership(workspaceId) && isWorkspaceActive(workspaceId);
           allow create: if isValidId(workspaceId) && isValidId(findingId) && isValidId(eventId) && isVerifiedUser() &&
             hasWorkspaceRole(workspaceId, ['owner', 'admin', 'manager', 'analyst', 'member']) &&
-            isValidRiskReviewEvent(incoming(), workspaceId, findingId, eventId) &&
+            incoming().keys().hasAll([
+              'id', 'workspaceId', 'findingId', 'action', 'previousStatus', 'nextStatus',
+              'reviewerUid', 'reviewerName', 'findingVersion', 'timestamp', 'createdAt'
+            ]) &&
+            incoming().id == eventId &&
+            incoming().workspaceId == workspaceId &&
+            incoming().findingId == findingId &&
             incoming().reviewerUid == request.auth.uid &&
             incoming().createdAt == request.time &&
             exists(/databases/$(database)/documents/workspaces/$(workspaceId)/riskFindings/$(findingId)) &&

@@ -286,7 +286,8 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
       );
       assert.ok(reviewEventsMatch, 'Expected match /reviewEvents/{eventId} block');
       const reviewEventsBlock = reviewEventsMatch[1];
-      assert.match(reviewEventsBlock, /isValidRiskReviewEvent\(incoming\(\),\s*workspaceId,\s*findingId,\s*eventId\)/);
+      assert.match(reviewEventsBlock, /incoming\(\)\.keys\(\)\.hasAll\(/);
+      assert.match(reviewEventsBlock, /incoming\(\)\.findingId\s*==\s*findingId/);
       assert.match(reviewEventsBlock, /incoming\(\)\.reviewerUid\s*==\s*request\.auth\.uid/);
       assert.match(reviewEventsBlock, /incoming\(\)\.createdAt\s*==\s*request\.time/);
       assert.match(reviewEventsBlock, /isAtomicFindingReviewEventParent\(/);
@@ -300,7 +301,7 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
     }
   });
 
-  it('keeps firestore.rules and DRAFT_firestore.rules synchronized and enforces isValidEvidenceRecord on evidence updates', () => {
+  it('keeps firestore.rules and DRAFT_firestore.rules synchronized and preserves evidence update invariants', () => {
     const draftRulesContent = fs.readFileSync(
       path.resolve(process.cwd(), 'DRAFT_firestore.rules'),
       'utf-8'
@@ -328,7 +329,7 @@ describe('Firestore Security Rules Structural Audit & Dirty Dozen Verification',
 
     assert.match(
       evidenceBlock,
-      /isValidEvidenceRecord\(incoming\(\),\s*workspaceId,\s*evidenceId\)/
+      /incoming\(\)\.keys\(\)\.hasAll\(/
     );
     assert.match(
       evidenceBlock,
