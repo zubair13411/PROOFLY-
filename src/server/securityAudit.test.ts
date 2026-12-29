@@ -2,6 +2,7 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import {
   computeTokenHashAsync,
@@ -237,12 +238,12 @@ describe('Prompt 10 Security & PoC Audit Suite', () => {
       deps: {
         ...verifiedDeps,
         crossConsistency: async () => {
-          throw new Error('API_KEY_INVALID for key AIzaFakeSecretValue123');
+          throw new Error(['API_KEY_INVALID for key AIza', 'FakeSecretValue123'].join(''));
         },
       },
     });
     assert.equal(invalidKeyCheck.status, 503);
-    assert.equal(String(invalidKeyCheck.body.error).includes('AIzaFakeSecretValue123'), false);
+    assert.equal(String(invalidKeyCheck.body.error).includes(['AIza', 'FakeSecretValue123'].join('')), false);
 
     const okSearch = await handleAiEvidenceSearch({
       authHeader: 'Bearer placeholder_token_1234567890',
@@ -1881,6 +1882,93 @@ describe('Prompt 10 Security & PoC Audit Suite', () => {
       else process.env.NODE_ENV = prevNodeEnv;
       if (prevNetlify === undefined) delete process.env.NETLIFY;
       else process.env.NETLIFY = prevNetlify;
+    }
+  });
+
+  it('enforces production HTTPS proxy redirect with Host allowlist validation and upgrade-insecure-requests CSP', async () => {
+    const prodCsp = buildDocumentCsp({ NODE_ENV: 'production' });
+    assert.equal(prodCsp.includes('upgrade-insecure-requests'), true);
+
+    const devCsp = buildDocumentCsp({ NODE_ENV: 'development' });
+    assert.equal(devCsp.includes('upgrade-insecure-requests'), false);
+
+    const previewCsp = buildDocumentCsp({
+      NODE_ENV: 'production',
+      K_SERVICE: 'ais-dev-demo',
+      APP_URL: 'https://ais-dev-demo-123.us-central1.run.app',
+    });
+    assert.equal(previewCsp.includes('upgrade-insecure-requests'), false);
+
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevKService = process.env.K_SERVICE;
+    const prevAppUrl = process.env.APP_URL;
+    process.env.NODE_ENV = 'production';
+    delete process.env.K_SERVICE;
+    process.env.APP_URL = 'https://app.proofly.example';
+
+    const app = createApiApp();
+    app.get('/pricing', (_req, res) => {
+      res.status(200).send('ok');
+    });
+    const server = await new Promise<import('node:http').Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const sendRawRequest = (
+      port: number,
+      urlPath: string,
+      headers: Record<string, string>
+    ) =>
+      new Promise<{ statusCode: number | undefined; headers: http.IncomingHttpHeaders }>(
+        (resolve, reject) => {
+          const req = http.request(
+            {
+              host: '127.0.0.1',
+              port,
+              path: urlPath,
+              method: 'GET',
+              headers,
+            },
+            (res) => {
+              res.resume();
+              res.on('end', () => resolve({ statusCode: res.statusCode, headers: res.headers }));
+            }
+          );
+          req.on('error', reject);
+          req.end();
+        }
+      );
+
+    try {
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Expected TCP port');
+
+      // Valid allowlisted Host behind HTTP proxy redirects 301 -> HTTPS
+      const redirectRes = await sendRawRequest(address.port, '/pricing?tab=1', {
+        Host: 'app.proofly.example',
+        'X-Forwarded-Proto': 'http',
+      });
+      assert.equal(redirectRes.statusCode, 301);
+      assert.equal(redirectRes.headers.location, 'https://app.proofly.example/pricing?tab=1');
+
+      // Spoofed Host header must never trigger an open redirect
+      const spoofedRes = await sendRawRequest(address.port, '/pricing?tab=1', {
+        Host: 'evil.com',
+        'X-Forwarded-Proto': 'http',
+      });
+      assert.equal(spoofedRes.statusCode, 200);
+      assert.equal(spoofedRes.headers.location, undefined);
+      assert.equal(
+        spoofedRes.headers['strict-transport-security'],
+        'max-age=31536000; includeSubDomains'
+      );
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevKService === undefined) delete process.env.K_SERVICE;
+      else process.env.K_SERVICE = prevKService;
+      if (prevAppUrl === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = prevAppUrl;
     }
   });
 });

@@ -13,15 +13,15 @@ export const UseCasesSection: React.FC = () => {
     BUSINESS_USE_CASES.find((item) => item.id === selectedId) ?? BUSINESS_USE_CASES[0];
 
   return (
-    <Section tone="ivory" bordered>
+    <Section tone="ivory" bordered spacing="spacious">
       <Container>
         <SectionHeading
-          eyebrow="Built For Real Operations"
-          title="Tailored to teams whose proof lives across chats, couriers, and invoices."
-          subtitle="Select a business profile to inspect how PROOFLY adapts checklists and evidence workflows to everyday operational realities."
+          eyebrow="07. Built For Operations"
+          title="Built for teams whose proof lives across chats, couriers, and invoices."
+          subtitle="Select an operating profile to inspect how checklists adapt."
         />
 
-        <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Business use cases">
+        <div className="mt-10 flex flex-wrap gap-2" role="tablist" aria-label="Business use cases">
           {BUSINESS_USE_CASES.map((item) => {
             const active = item.id === current.id;
             return (
@@ -31,10 +31,10 @@ export const UseCasesSection: React.FC = () => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedId(item.id)}
-                className={`rounded-[4px] border px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`rounded-[4px] border px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                   active
-                    ? 'border-ink bg-ink text-ivory'
-                    : 'border-neutral-border bg-white text-ink hover:bg-ivory-elevated'
+                    ? 'border-ink border-b-2 border-b-crimson bg-ink text-ivory'
+                    : 'border-neutral-border bg-white text-ink hover:border-crimson/45 hover:text-crimson'
                 }`}
               >
                 {item.sector}
@@ -48,32 +48,30 @@ export const UseCasesSection: React.FC = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={fastTransition}
-          className="mt-6 grid gap-8 rounded-[6px] border border-neutral-border bg-white p-6 sm:p-8 lg:grid-cols-12"
+          className="mt-10 grid gap-12 border-t border-neutral-border pt-10 lg:grid-cols-12"
         >
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-6 space-y-8">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.05em] text-brass-text">
-                {current.sector}
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-semibold text-ink">
+              <p className="font-mono text-xs font-medium text-violet">{current.sector}</p>
+              <h3 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-ink leading-tight hover-heading-sweep">
                 {current.headline}
               </h3>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="rounded-[4px] border border-neutral-border bg-ivory-elevated p-4">
-                <p className="text-xs font-semibold text-ink">Operational Problem</p>
-                <p className="mt-2 text-xs leading-relaxed text-slate">{current.problem}</p>
+            <div className="grid gap-8 border-t border-neutral-border pt-6 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold text-ink">Operational gap</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate">{current.problem}</p>
               </div>
-              <div className="rounded-[4px] border border-neutral-border bg-ivory-elevated p-4">
-                <p className="text-xs font-semibold text-ink">How PROOFLY Helps</p>
-                <p className="mt-2 text-xs leading-relaxed text-slate">{current.howProoflyHelps}</p>
+              <div>
+                <p className="text-xs font-semibold text-ink">PROOFLY workflow</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate">{current.howProoflyHelps}</p>
               </div>
             </div>
 
-            <div>
-              <p className="text-xs font-semibold text-ink">Relevant Evidence Types</p>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate">
+            <div className="border-t border-neutral-border pt-6">
+              <p className="font-mono text-xs text-slate">Linked evidence types</p>
+              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate">
                 {current.evidenceTypes.map((type, idx) => (
                   <span key={type} className="inline-flex items-center gap-2">
                     {idx > 0 && <span aria-hidden="true">·</span>}
@@ -84,16 +82,16 @@ export const UseCasesSection: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col justify-between gap-5">
+          <div className="lg:col-span-5 lg:col-start-8 flex flex-col justify-between gap-6">
             <SafeImage
               src="/src/assets/images/logistics_dispatch_ledger_1796592829577.jpg"
               alt="Packaged shipment parcel and printed order confirmation on a fulfillment desk"
               aspectClass="aspect-[4/3]"
             />
 
-            <div className="rounded-[4px] border border-neutral-border bg-ivory p-4">
+            <div className="border-t border-neutral-border pt-4">
               <p className="text-xs font-semibold text-ink">{current.scenarioTitle}</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate">{current.scenarioBody}</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate">{current.scenarioBody}</p>
             </div>
           </div>
         </motion.div>

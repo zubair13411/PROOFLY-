@@ -5,15 +5,15 @@ import { CTASection } from '../ui/ContentComponents';
 
 export const FinalCtaSection: React.FC = () => {
   return (
-    <Section tone="elevated" spacing="spacious">
+    <Section tone="ink" spacing="spacious">
       <Container>
         <CTASection
-          headline="Bring every transaction into clearer focus."
-          subtitle="Start organizing invoices, payment confirmations, delivery records, and customer threads inside one structured business workspace."
+          headline="Bring every transaction into focus."
+          subtitle="Start linking invoices, payment confirmations, delivery slips, and customer threads in one workspace."
           primaryLabel="Create Your Workspace"
           primaryTo="/signup"
-          secondaryLabel="Sign In"
-          secondaryTo="/login"
+          secondaryLabel="Open Live Demo"
+          secondaryTo="/demo"
         />
       </Container>
     </Section>

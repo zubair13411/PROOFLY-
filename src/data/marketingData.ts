@@ -38,7 +38,7 @@ export const PRIMARY_NAV_LINKS: NavLinkConfig[] = [
   { label: 'Solutions', to: '/solutions' },
   { label: 'How It Works', to: '/how-it-works' },
   { label: 'Security', to: '/security' },
-  { label: 'About', to: '/about' },
+  { label: 'Demo', to: '/demo' },
 ];
 
 export const HERO_DEMO_NODES: DemoEvidenceNode[] = [

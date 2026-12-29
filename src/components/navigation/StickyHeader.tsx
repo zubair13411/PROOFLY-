@@ -5,7 +5,7 @@ import { Container } from '../common/Container';
 import { Logo } from '../common/Logo';
 import { DesktopNavigation } from './DesktopNavigation';
 import { MobileNavigation } from './MobileNavigation';
-import { PrimaryButton, TextButton } from '../ui/Button';
+import { PrimaryButton } from '../ui/Button';
 
 let workspaceShellPrefetched = false;
 function preloadWorkspaceShell() {
@@ -26,7 +26,7 @@ export const StickyHeader: React.FC = () => {
       <header
         className={`sticky top-0 z-30 h-16 transition-colors duration-150 ${
           scrolled
-            ? 'bg-ivory border-b border-neutral-border'
+            ? 'bg-ivory/95 border-b border-neutral-border'
             : 'bg-ivory border-b border-transparent'
         }`}
       >
@@ -36,23 +36,12 @@ export const StickyHeader: React.FC = () => {
           <DesktopNavigation />
 
           <div
-            className="hidden lg:flex items-center gap-2.5 shrink-0"
+            className="hidden lg:flex items-center shrink-0"
             onMouseEnter={preloadWorkspaceShell}
             onFocus={preloadWorkspaceShell}
           >
-            <TextButton to="/login" size="sm">
-              Sign In
-            </TextButton>
             <PrimaryButton to="/signup" size="sm">
               Get Started
-            </PrimaryButton>
-            <PrimaryButton
-              to="/demo"
-              size="sm"
-              inverted
-              className="border border-ink/15 shadow-xs font-semibold tracking-[0.01em]"
-            >
-              SEE A DEMO OF PROOFLY
             </PrimaryButton>
           </div>
 
@@ -60,13 +49,8 @@ export const StickyHeader: React.FC = () => {
             className="flex items-center gap-2 lg:hidden shrink-0"
             onTouchStart={preloadWorkspaceShell}
           >
-            <PrimaryButton
-              to="/demo"
-              size="sm"
-              inverted
-              className="px-2.5 text-[11px] font-semibold border border-ink/15"
-            >
-              SEE A DEMO OF PROOFLY
+            <PrimaryButton to="/demo" size="sm">
+              Demo
             </PrimaryButton>
             <button
               type="button"
@@ -74,7 +58,7 @@ export const StickyHeader: React.FC = () => {
               aria-label="Open navigation menu"
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation-drawer"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] border border-neutral-border bg-white text-ink hover:bg-ivory-elevated cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] border border-neutral-border bg-white text-ink hover:bg-ivory-elevated cursor-pointer"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>

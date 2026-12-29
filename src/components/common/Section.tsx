@@ -20,9 +20,9 @@ const toneClasses: Record<SectionTone, string> = {
 };
 
 const spacingClasses: Record<'compact' | 'standard' | 'spacious', string> = {
-  compact: 'py-12 md:py-16',
-  standard: 'py-16 md:py-24',
-  spacious: 'py-20 md:py-28',
+  compact: 'py-16 md:py-20',
+  standard: 'py-24 md:py-32',
+  spacious: 'py-28 md:py-40',
 };
 
 export const Section: React.FC<SectionProps> = ({

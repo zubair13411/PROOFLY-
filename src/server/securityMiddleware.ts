@@ -121,7 +121,7 @@ export function buildDocumentCsp(env: NodeJS.ProcessEnv = process.env): string {
       ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.gstatic.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://challenges.cloudflare.com https://www.googletagmanager.com"
       : "script-src 'self' https://apis.google.com https://www.gstatic.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://challenges.cloudflare.com https://www.googletagmanager.com";
 
-  return [
+  const directives = [
     "default-src 'self'",
     scriptSrcDirective,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -133,7 +133,11 @@ export function buildDocumentCsp(env: NodeJS.ProcessEnv = process.env): string {
     "base-uri 'self'",
     "form-action 'self'",
     frameAncestorsDirective,
-  ].join('; ');
+  ];
+  if (env.NODE_ENV === 'production' && !isPreview) {
+    directives.push('upgrade-insecure-requests');
+  }
+  return directives.join('; ');
 }
 
 export function buildApiSecurityHeaders(

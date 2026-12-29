@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { resolveServerRuntime } from './src/server/runtimeMode.ts';
 
 const localEnvPath = path.resolve(process.cwd(), '.env.local');
 if (fs.existsSync(localEnvPath)) {
@@ -9,33 +10,18 @@ if (fs.existsSync(localEnvPath)) {
 }
 dotenv.config({ quiet: true });
 
-function parsePort(isProdRuntime: boolean): number {
-  const portArgIndex = process.argv.indexOf('--port');
-  if (portArgIndex !== -1 && process.argv[portArgIndex + 1]) {
-    const parsed = Number(process.argv[portArgIndex + 1]);
-    if (!isNaN(parsed) && parsed > 0) return parsed;
-  }
-  const envPort = Number(process.env.PORT);
-  if (!isNaN(envPort) && envPort > 0) {
-    if (isProdRuntime || envPort !== 8080) {
-      return envPort;
-    }
-  }
-  return isProdRuntime && process.env.K_SERVICE ? 8080 : 3000;
-}
-
 async function startServer() {
-  const runningUnderTsx = process.execArgv.some((arg) => arg.includes('tsx'));
   const distDir = path.resolve(process.cwd(), 'dist');
+  const indexHtmlPath = path.join(distDir, 'index.html');
   const serverApiPath = path.resolve(process.cwd(), 'server-dist', 'api.mjs');
   const hasProdBundle =
-    fs.existsSync(serverApiPath) && fs.existsSync(path.join(distDir, 'index.html'));
-  const isProdRuntime =
-    process.env.NODE_ENV === 'production' ||
-    process.env.npm_lifecycle_event === 'start' ||
-    Boolean(process.env.K_SERVICE || process.env.CLOUD_RUN_JOB) ||
-    (!runningUnderTsx && process.env.NODE_ENV !== 'development');
-  const isProd = hasProdBundle && isProdRuntime;
+    fs.existsSync(serverApiPath) && fs.existsSync(indexHtmlPath);
+  const { isProd, port } = resolveServerRuntime({
+    env: process.env,
+    execArgv: process.execArgv,
+    argv: process.argv,
+    hasProdBundle,
+  });
 
   const prodApiEntry = './server-dist/api.mjs';
   const devApiEntry = './src/server/expressApp.ts';
@@ -59,7 +45,6 @@ async function startServer() {
     }
   }
 
-  const port = parsePort(isProdRuntime);
   const app = apiModule.createApiApp() as express.Express;
 
   if (!isProd) {
@@ -100,8 +85,22 @@ async function startServer() {
         res.status(404).send('Asset not found');
         return;
       }
+      if (!fs.existsSync(indexHtmlPath)) {
+        res
+          .status(503)
+          .setHeader('Cache-Control', 'no-store')
+          .send('Application bundle is temporarily unavailable.');
+        return;
+      }
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(indexHtmlPath, (err) => {
+        if (err && !res.headersSent) {
+          res
+            .status(503)
+            .setHeader('Cache-Control', 'no-store')
+            .send('Application bundle is temporarily unavailable.');
+        }
+      });
     });
   }
 

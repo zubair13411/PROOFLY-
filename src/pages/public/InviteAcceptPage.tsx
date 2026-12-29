@@ -82,7 +82,7 @@ export const InviteAcceptPage: React.FC = () => {
           <span className="font-display font-bold text-ink">PROOFLY</span>
         </Link>
         <div className="flex items-center gap-1.5 text-xs text-slate">
-          <ShieldCheck className="h-4 w-4 text-[#1C5332]" />
+          <ShieldCheck className="h-4 w-4 text-[#1C5332]" aria-hidden="true" />
           Verified Workspace Invitation
         </div>
       </header>
@@ -91,7 +91,7 @@ export const InviteAcceptPage: React.FC = () => {
         <div className="w-full max-w-md rounded-[6px] border border-neutral-border bg-white p-8 shadow-sm">
           {acceptedInfo ? (
             <div className="text-center space-y-4">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-[#1C5332]" />
+              <CheckCircle2 className="mx-auto h-10 w-10 text-[#1C5332]" aria-hidden="true" />
               <h1 className="font-display text-xl font-semibold text-ink">
                 Joined {acceptedInfo.workspaceName}
               </h1>
@@ -104,12 +104,12 @@ export const InviteAcceptPage: React.FC = () => {
               </p>
               <PrimaryButton onClick={() => navigate('/app/dashboard')} size="sm">
                 Open Workspace Dashboard
-                <ArrowRight className="h-4 w-4 ml-1.5" />
+                <ArrowRight className="h-4 w-4 ml-1.5" aria-hidden="true" />
               </PrimaryButton>
             </div>
           ) : errorMsg ? (
             <div className="text-center space-y-4">
-              <AlertTriangle className="mx-auto h-10 w-10 text-amber-600" />
+              <AlertTriangle className="mx-auto h-10 w-10 text-amber-600" aria-hidden="true" />
               <h1 className="font-display text-lg font-semibold text-ink">Invitation Unavailable</h1>
               <p className="text-xs text-slate leading-relaxed">{errorMsg}</p>
               <div className="pt-2 flex flex-wrap justify-center gap-2">
@@ -153,7 +153,7 @@ export const InviteAcceptPage: React.FC = () => {
             </div>
           ) : !firebaseUser.emailVerified ? (
             <div className="space-y-4">
-              <AlertTriangle className="h-8 w-8 text-amber-600" />
+              <AlertTriangle className="h-8 w-8 text-amber-600" aria-hidden="true" />
               <h1 className="font-display text-lg font-semibold text-ink">Email Verification Required</h1>
               <p className="text-xs text-slate leading-relaxed">
                 Signed in as <span className="font-medium text-ink">{firebaseUser.email}</span>. Verify your email address before accepting workspace memberships.

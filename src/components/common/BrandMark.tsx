@@ -6,8 +6,8 @@ interface BrandMarkProps {
 }
 
 export const BrandMark: React.FC<BrandMarkProps> = ({ className = 'w-6 h-6', inverted = false }) => {
-  const frameStroke = inverted ? '#F3F1EB' : '#111820';
-  const accentFill = '#B49A70';
+  const frameStroke = inverted ? '#FAFAFA' : '#09090B';
+  const accentFill = inverted ? '#D4D4D8' : '#52525B';
 
   return (
     <svg
@@ -17,7 +17,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ className = 'w-6 h-6', inv
       className={className}
       aria-hidden="true"
     >
-      <rect x="2.5" y="2.5" width="23" height="23" rx="3" stroke={frameStroke} strokeWidth="1.75" />
+      <rect x="2.5" y="2.5" width="23" height="23" rx="2" stroke={frameStroke} strokeWidth="1.75" />
       <path d="M8.5 9.5H19.5" stroke={frameStroke} strokeWidth="1.75" strokeLinecap="square" />
       <path d="M8.5 14H15.5" stroke={frameStroke} strokeWidth="1.75" strokeLinecap="square" />
       <path d="M8.5 18.5H13.5" stroke={frameStroke} strokeWidth="1.75" strokeLinecap="square" />

@@ -1,4 +1,6 @@
 import React from 'react';
+import { motion } from 'motion/react';
+import { fastTransition } from '../../lib/motion';
 
 export interface TabOption<T extends string = string> {
   id: T;
@@ -24,7 +26,7 @@ export function Tabs<T extends string = string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap gap-1 rounded-[6px] border p-1 ${
+      className={`inline-flex flex-wrap gap-1 rounded-[4px] border p-1 ${
         dark
           ? 'border-white/15 bg-charcoal'
           : 'border-neutral-border bg-ivory-elevated'
@@ -39,17 +41,27 @@ export function Tabs<T extends string = string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(option.id)}
-            className={`rounded-[4px] px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`relative rounded-[3px] px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               selected
                 ? dark
-                  ? 'bg-brass text-ink'
-                  : 'bg-ink text-ivory'
+                  ? 'text-ink'
+                  : 'text-ivory'
                 : dark
-                  ? 'text-ivory/80 hover:text-ivory hover:bg-white/10'
-                  : 'text-slate hover:text-ink hover:bg-white'
+                  ? 'text-ivory/80 hover:text-ivory'
+                  : 'text-slate hover:text-ink'
             }`}
           >
-            {option.label}
+            {selected && (
+              <motion.span
+                layoutId={`proofly-tabs-${ariaLabel.replace(/\s+/g, '-')}`}
+                transition={fastTransition}
+                className={`absolute inset-0 rounded-[3px] border-b-2 border-crimson ${
+                  dark ? 'bg-ivory' : 'bg-ink'
+                }`}
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}

@@ -1,5 +1,6 @@
-import React from 'react';
-import { Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from './Button';
 
 export const EyebrowLabel: React.FC<{
@@ -8,8 +9,8 @@ export const EyebrowLabel: React.FC<{
   className?: string;
 }> = ({ children, inverted = false, className = '' }) => (
   <p
-    className={`text-xs font-medium tracking-[0.06em] uppercase ${
-      inverted ? 'text-brass' : 'text-brass-text'
+    className={`font-mono text-xs font-medium tracking-[0.04em] hover-steel-text ${
+      inverted ? 'text-crimson-soft/90 hover:text-ivory' : 'text-crimson hover:text-crimson-deep'
     } ${className}`}
   >
     {children}
@@ -32,21 +33,19 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
   subtitle,
   as = 'h2',
   inverted = false,
-  align = 'left',
   className = '',
 }) => {
-  const alignClass = align === 'center' ? 'text-center mx-auto max-w-2xl' : 'max-w-2xl';
   const HeadingTag = as;
   const headingSize =
     as === 'h1'
-      ? 'text-3xl sm:text-4xl lg:text-[2.65rem] leading-[1.1]'
-      : 'text-2xl sm:text-3xl lg:text-[2.25rem] leading-[1.15]';
+      ? 'text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.03]'
+      : 'text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.08]';
 
   return (
-    <div className={`${alignClass} ${className}`}>
-      {eyebrow && <EyebrowLabel inverted={inverted} className="mb-3">{eyebrow}</EyebrowLabel>}
+    <div className={`max-w-2xl ${className}`}>
+      {eyebrow && <EyebrowLabel inverted={inverted} className="mb-4">{eyebrow}</EyebrowLabel>}
       <HeadingTag
-        className={`font-display ${headingSize} font-semibold tracking-[-0.02em] ${
+        className={`font-display ${headingSize} font-bold tracking-[-0.03em] hover-heading-sweep ${
           inverted ? 'text-ivory' : 'text-ink'
         }`}
       >
@@ -54,8 +53,8 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
       </HeadingTag>
       {subtitle && (
         <p
-          className={`mt-4 text-base leading-[1.6] ${
-            inverted ? 'text-ivory/80' : 'text-slate'
+          className={`mt-5 text-base sm:text-lg leading-[1.6] transition-colors duration-150 ${
+            inverted ? 'text-ivory/75 hover:text-ivory/95' : 'text-slate hover:text-ink'
           }`}
         >
           {subtitle}
@@ -70,6 +69,8 @@ interface FeatureCardProps {
   title: string;
   description: string;
   meta?: string;
+  to?: string;
+  actionLabel?: string;
   inverted?: boolean;
   className?: string;
 }
@@ -79,48 +80,116 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   title,
   description,
   meta,
+  to = '/demo',
+  actionLabel = 'Inspect in Live Workspace',
   inverted = false,
   className = '',
-}) => (
-  <div
-    className={`rounded-[6px] border p-6 transition-colors duration-200 ${
-      inverted
-        ? 'border-white/15 bg-charcoal/70 text-ivory'
-        : 'border-neutral-border bg-white text-ink'
-    } ${className}`}
-  >
-    {index && (
-      <p className={`font-mono text-xs font-medium mb-3 ${inverted ? 'text-brass' : 'text-brass-text'}`}>
-        {index}
-      </p>
-    )}
-    <h3 className="font-display text-lg font-semibold leading-snug">{title}</h3>
-    <p className={`mt-2.5 text-sm leading-[1.6] ${inverted ? 'text-ivory/80' : 'text-slate'}`}>
-      {description}
-    </p>
-    {meta && (
-      <p className={`mt-4 pt-3 border-t text-xs font-mono ${
-        inverted ? 'border-white/10 text-ivory/65' : 'border-neutral-border text-slate'
-      }`}>
-        {meta}
-      </p>
-    )}
-  </div>
-);
+}) => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div
+      className={`group border-t pt-6 transition-colors duration-150 ${
+        expanded
+          ? inverted
+            ? 'border-crimson-soft/60 text-ivory'
+            : 'border-crimson/60 text-ink'
+          : inverted
+            ? 'border-white/15 text-ivory'
+            : 'border-neutral-border text-ink'
+      } ${className}`}
+    >
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        className="w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson rounded-[2px]"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            {index && (
+              <p
+                className={`font-mono text-xs font-medium mb-3 transition-colors ${
+                  expanded
+                    ? inverted
+                      ? 'text-crimson-soft'
+                      : 'text-crimson'
+                    : inverted
+                      ? 'text-violet-soft/80'
+                      : 'text-violet'
+                }`}
+              >
+                {index}
+              </p>
+            )}
+            <h3 className="font-display text-lg font-semibold leading-snug hover-steel-text group-hover:translate-x-1 transition-transform duration-150">
+              {title}
+            </h3>
+          </div>
+          <ChevronDown
+            className={`mt-1 h-4 w-4 shrink-0 transition-transform duration-200 ${
+              expanded ? 'rotate-180 text-crimson' : inverted ? 'text-ivory/60' : 'text-slate'
+            }`}
+            aria-hidden="true"
+          />
+        </div>
+        <p className={`mt-2.5 text-sm leading-[1.65] ${inverted ? 'text-ivory/75' : 'text-slate'}`}>
+          {description}
+        </p>
+      </button>
+
+      <div className="smooth-drawer" data-open={expanded}>
+        <div>
+          <div
+            className={`mt-4 border-t pt-4 flex flex-wrap items-center justify-between gap-3 ${
+              inverted ? 'border-white/10' : 'border-neutral-border'
+            }`}
+          >
+            <span className={`font-mono text-xs ${inverted ? 'text-ivory/65' : 'text-slate'}`}>
+              {meta ?? 'Available inside PROOFLY'}
+            </span>
+            <Link
+              to={to}
+              className={`kinetic-link gap-1.5 text-xs font-semibold ${
+                inverted ? 'text-crimson-soft' : 'text-crimson'
+              }`}
+            >
+              <span>{actionLabel}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {!expanded && meta && (
+        <p
+          className={`mt-4 pt-3 border-t text-xs font-mono ${
+            inverted ? 'border-white/10 text-ivory/60' : 'border-neutral-border text-slate'
+          }`}
+        >
+          {meta}
+        </p>
+      )}
+    </div>
+  );
+};
 
 export const FeatureList: React.FC<{
   items: string[];
   inverted?: boolean;
   className?: string;
 }> = ({ items, inverted = false, className = '' }) => (
-  <ul className={`space-y-2.5 ${className}`}>
+  <ul className={`divide-y ${inverted ? 'divide-white/12 border-y border-white/12' : 'divide-neutral-border border-y border-neutral-border'} ${className}`}>
     {items.map((item) => (
-      <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed">
+      <li
+        key={item}
+        className="group flex items-start gap-3 py-4 text-sm leading-relaxed transition-transform duration-150 hover:translate-x-1"
+      >
         <Check
-          className={`w-4 h-4 mt-1 shrink-0 ${inverted ? 'text-brass' : 'text-brass-text'}`}
+          className={`w-4 h-4 mt-0.5 shrink-0 ${inverted ? 'text-crimson-soft' : 'text-crimson'}`}
           aria-hidden="true"
         />
-        <span className={inverted ? 'text-ivory/85' : 'text-ink'}>{item}</span>
+        <span className={`${inverted ? 'text-ivory/85 group-hover:text-ivory' : 'text-ink'}`}>{item}</span>
       </li>
     ))}
   </ul>
@@ -132,16 +201,14 @@ export const TrustStatement: React.FC<{
   inverted?: boolean;
 }> = ({ statement, attribution, inverted = false }) => (
   <div
-    className={`rounded-[6px] border px-6 py-5 ${
-      inverted
-        ? 'border-white/15 bg-charcoal text-ivory'
-        : 'border-neutral-border bg-ivory-elevated text-ink'
+    className={`border-t pt-6 ${
+      inverted ? 'border-white/15 text-ivory' : 'border-neutral-border text-ink'
     }`}
   >
-    <p className="font-editorial text-xl sm:text-2xl leading-snug tracking-[-0.01em]">
+    <p className="font-calligraphic italic text-2xl sm:text-3xl font-semibold leading-snug tracking-[-0.015em] hover-heading-sweep">
       “{statement}”
     </p>
-    <p className={`mt-3 text-xs font-medium ${inverted ? 'text-brass' : 'text-slate'}`}>
+    <p className={`mt-3 text-xs font-mono ${inverted ? 'text-violet-soft/80' : 'text-violet'}`}>
       {attribution}
     </p>
   </div>
@@ -154,14 +221,14 @@ export const StatDisplay: React.FC<{
   inverted?: boolean;
 }> = ({ label, value, caption, inverted = false }) => (
   <div
-    className={`border-t pt-4 ${inverted ? 'border-white/15' : 'border-neutral-border'}`}
+    className={`group border-t pt-5 ${inverted ? 'border-white/15' : 'border-neutral-border'}`}
   >
     <p className={`text-xs font-medium ${inverted ? 'text-ivory/70' : 'text-slate'}`}>{label}</p>
-    <p className={`mt-1.5 font-display font-tabular text-2xl sm:text-3xl font-semibold ${inverted ? 'text-ivory' : 'text-ink'}`}>
+    <p className={`mt-2 font-display font-tabular text-3xl sm:text-4xl font-bold tracking-[-0.03em] transition-transform duration-150 group-hover:translate-x-1 ${inverted ? 'text-ivory' : 'text-ink'}`}>
       {value}
     </p>
     {caption && (
-      <p className={`mt-1 text-xs ${inverted ? 'text-ivory/60' : 'text-slate'}`}>{caption}</p>
+      <p className={`mt-1.5 text-xs ${inverted ? 'text-ivory/60' : 'text-slate'}`}>{caption}</p>
     )}
   </div>
 );
@@ -183,17 +250,17 @@ export const CTASection: React.FC<CTASectionProps> = ({
   secondaryLabel,
   secondaryTo,
 }) => (
-  <div className="rounded-[6px] bg-ink text-ivory px-6 py-12 sm:px-12 sm:py-16 border border-white/10">
-    <div className="max-w-2xl">
-      <EyebrowLabel inverted className="mb-3">
+  <div className="border-t border-b border-white/15 bg-ink text-ivory py-14 sm:py-20">
+    <div className="max-w-3xl">
+      <EyebrowLabel inverted className="mb-4">
         Ready for connected records
       </EyebrowLabel>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.12] text-ivory">
+      <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.06] text-ivory hover-heading-sweep">
         {headline}
       </h2>
-      <p className="mt-4 text-base text-ivory/80 leading-[1.6]">{subtitle}</p>
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <PrimaryButton inverted size="lg" to={primaryTo}>
+      <p className="mt-5 max-w-xl text-base sm:text-lg text-ivory/75 leading-[1.6]">{subtitle}</p>
+      <div className="mt-10 flex flex-wrap items-center gap-4">
+        <PrimaryButton tone="crimson" size="lg" to={primaryTo}>
           {primaryLabel}
         </PrimaryButton>
         {secondaryLabel && secondaryTo && (

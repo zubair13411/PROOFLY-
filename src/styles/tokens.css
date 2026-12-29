@@ -1,55 +1,66 @@
 :root {
-  /* Core Brand Palette */
-  --proofly-ink: #111820;
-  --proofly-charcoal: #202A32;
-  --proofly-slate: #53636D;
-  --proofly-ivory: #F3F1EB;
-  --proofly-ivory-elevated: #FAF9F5;
+  /* Architectural 45% White / 40% Black / 10% Crimson / 5% Violet Brand Palette */
+  --proofly-ink: #09090B;
+  --proofly-charcoal: #141417;
+  --proofly-slate: #52525B;
+  --proofly-ivory: #FAFAFA;
+  --proofly-ivory-elevated: #F4F4F5;
   --proofly-surface-white: #FFFFFF;
-  --proofly-neutral: #D9D8D0;
-  --proofly-brass: #B49A70;
-  --proofly-brass-text: #735B34;
+  --proofly-neutral: #E4E4E7;
+  --proofly-brass: #D4D4D8;
+  --proofly-brass-text: #27272A;
+
+  /* 10% Crimson Shade (Oxblood / Carmine) & 5% Violet Shade (Twilight Amethyst) */
+  --proofly-crimson: #9F1239;
+  --proofly-crimson-deep: #881337;
+  --proofly-crimson-soft: #FB7185;
+  --proofly-crimson-tint: #FFF1F2;
+
+  --proofly-violet: #5B21B6;
+  --proofly-violet-deep: #4C1D95;
+  --proofly-violet-soft: #C4B5FD;
+  --proofly-violet-tint: #F5F3FF;
 
   /* Semantic Status Palette */
-  --proofly-success-fg: #1C5332;
-  --proofly-success-bg: #EAF3ED;
-  --proofly-success-border: #C4DEC9;
+  --proofly-success-fg: #184229;
+  --proofly-success-bg: #ECF4EF;
+  --proofly-success-border: #C3D8CB;
 
-  --proofly-warning-fg: #7B4E00;
-  --proofly-warning-bg: #FCF4E3;
-  --proofly-warning-border: #EAD5A6;
+  --proofly-warning-fg: #664200;
+  --proofly-warning-bg: #FAF3E3;
+  --proofly-warning-border: #E6D2A3;
 
-  --proofly-error-fg: #8C2323;
-  --proofly-error-bg: #FBECEC;
-  --proofly-error-border: #E8C1C1;
+  --proofly-error-fg: #7F1D1D;
+  --proofly-error-bg: #FBEAEA;
+  --proofly-error-border: #E5BFBF;
 
-  --proofly-info-fg: #1D4463;
-  --proofly-info-bg: #ECF2F7;
-  --proofly-info-border: #C3D4E3;
+  --proofly-info-fg: #1E293B;
+  --proofly-info-bg: #F1F5F9;
+  --proofly-info-border: #CBD5E1;
 
-  --proofly-disabled-fg: #8C959C;
-  --proofly-disabled-bg: #E9E7E0;
+  --proofly-disabled-fg: #71717A;
+  --proofly-disabled-bg: #ECECEF;
 
-  /* Typography */
-  --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, Cambria, serif;
+  /* Typography (2+1 System: Plus Jakarta Sans + Cormorant Garamond Calligraphic + JetBrains Mono) */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, Cambria, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Spacing & Layout */
-  --container-max: 1280px;
+  --container-max: 1360px;
   --container-narrow: 880px;
   --header-height: 64px;
 
-  /* Radii (Architectural precision — no exaggerated pill bloat) */
+  /* Radii */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  /* Shadows (Single-level subtle architectural elevation) */
-  --shadow-subtle: 0 1px 2px rgba(17, 24, 32, 0.05);
-  --shadow-elevated: 0 12px 32px -8px rgba(17, 24, 32, 0.12), 0 2px 6px rgba(17, 24, 32, 0.04);
+  /* Shadows */
+  --shadow-subtle: 0 1px 2px rgba(9, 9, 11, 0.05);
+  --shadow-elevated: 0 14px 36px -10px rgba(9, 9, 11, 0.14), 0 2px 6px rgba(9, 9, 11, 0.05);
 
   /* Z-Index Layers */
   --z-base: 1;
@@ -66,5 +77,5 @@
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Focus Ring */
-  --focus-ring-color: #B49A70;
+  --focus-ring-color: #18181B;
 }

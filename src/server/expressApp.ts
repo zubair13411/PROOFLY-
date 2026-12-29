@@ -7,6 +7,7 @@ import {
 import {
   ALLOWED_API_CORS_HEADERS,
   buildDocumentCsp,
+  getAllowedOrigins,
   isAiStudioPreviewMode,
   isOriginAllowed,
   isProductionCorsEnvironment,
@@ -141,10 +142,37 @@ export function createApiApp(options?: {
 
   app.disable('x-powered-by');
 
-  // Global baseline browser security headers
+  // Enforce HTTPS behind TLS proxies & apply baseline browser security headers
   app.use((req, res, next) => {
     const isApiRoute = req.path.startsWith('/api');
     const previewMode = isAiStudioPreviewMode();
+
+    if (process.env.NODE_ENV === 'production' && !previewMode) {
+      const xfProto = req.headers['x-forwarded-proto'];
+      const proto = (Array.isArray(xfProto) ? xfProto[0] : xfProto || '')
+        .split(',')[0]
+        ?.trim()
+        .toLowerCase();
+      if (proto === 'http') {
+        const rawHost = typeof req.headers.host === 'string' ? req.headers.host.trim() : '';
+        const hostOnly = rawHost.split(':')[0]?.toLowerCase() ?? '';
+        if (
+          rawHost &&
+          /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/.test(rawHost) &&
+          hostOnly !== 'localhost' &&
+          hostOnly !== '127.0.0.1' &&
+          hostOnly !== '::1'
+        ) {
+          const candidateOrigin = normalizeStrictCorsOrigin(`https://${rawHost}`, {
+            allowLocalHttp: false,
+          });
+          if (candidateOrigin && getAllowedOrigins().includes(candidateOrigin)) {
+            res.redirect(301, `${candidateOrigin}${req.originalUrl}`);
+            return;
+          }
+        }
+      }
+    }
 
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (isApiRoute || !previewMode) {

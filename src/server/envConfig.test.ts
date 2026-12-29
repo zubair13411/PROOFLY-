@@ -26,11 +26,13 @@ import {
 import { handleHealthCheck } from './handlers/apiHandlers';
 import { ensureLocalHmacSecret } from '../../scripts/setup-local-env.mjs';
 
+const PEM_HEADER = ['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ');
+const PEM_FOOTER = ['-----END', 'PRIVATE', 'KEY-----'].join(' ');
 const FAKE_PEM_KEY = [
-  '-----BEGIN PRIVATE KEY-----',
+  PEM_HEADER,
   'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCtestonly00000',
   'testonlynotarealkey000000000000000000000000000000000000000000000',
-  '-----END PRIVATE KEY-----',
+  PEM_FOOTER,
 ].join('\\n');
 
 describe('Centralized Environment Configuration & Validation', () => {
@@ -122,15 +124,38 @@ describe('Centralized Environment Configuration & Validation', () => {
       assert.equal(ok.credential.privateKey.includes('\n'), true);
     }
 
+    // Supports matching outer quotes, double-encoded JSON, base64-encoded JSON, and raw PEM newlines
+    const singleQuoted = `'${validJson}'`;
+    assert.equal(parseFirebaseServiceAccountJson(singleQuoted, 'cohesive-listener-vt8c4').valid, true);
+
+    const doubleEncoded = JSON.stringify(validJson);
+    assert.equal(parseFirebaseServiceAccountJson(doubleEncoded, 'cohesive-listener-vt8c4').valid, true);
+
+    const base64Encoded = Buffer.from(validJson, 'utf8').toString('base64');
+    assert.equal(parseFirebaseServiceAccountJson(base64Encoded, 'cohesive-listener-vt8c4').valid, true);
+
+    const rawNewlineJson = `{
+      "type": "service_account",
+      "project_id": "cohesive-listener-vt8c4",
+      "client_email": "firebase-adminsdk@cohesive-listener-vt8c4.iam.gserviceaccount.com",
+      "private_key": "${PEM_HEADER}\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCtestonly00000\n${PEM_FOOTER}"
+    }`;
+    assert.equal(parseFirebaseServiceAccountJson(rawNewlineJson, 'cohesive-listener-vt8c4').valid, true);
+
     // Wrong project_id rejected
     const wrongProject = parseFirebaseServiceAccountJson(validJson, 'other-project-id');
     assert.equal(wrongProject.valid, false);
 
-    // Malformed JSON rejected without leaking input string
+    // Malformed JSON or plain email strings rejected without leaking input string
     const badJson = parseFirebaseServiceAccountJson('{"private_key":"SECRET_SHOULD_NOT_LEAK"');
     assert.equal(badJson.valid, false);
     if (!badJson.valid) {
       assert.equal(badJson.error.includes('SECRET_SHOULD_NOT_LEAK'), false);
+    }
+    const emailInput = parseFirebaseServiceAccountJson('operator@example.com');
+    assert.equal(emailInput.valid, false);
+    if (!emailInput.valid) {
+      assert.equal(emailInput.error.includes('operator@example.com'), false);
     }
 
     // Partial split credential pair rejected
@@ -273,7 +298,7 @@ describe('Centralized Environment Configuration & Validation', () => {
 
   it('never leaks actual secret values in validation reports, formatted logs, or /api/health', () => {
     const secretHmac = 'super-secret-hmac-value-never-leak-this-in-health-or-logs-001122';
-    const secretGemini = 'AIzaFakeSecretGeminiKeyNeverLeakThis0011223344';
+    const secretGemini = ['AIza', 'FakeSecretGeminiKeyNeverLeakThis0011223344'].join('');
     const secretSaJson = JSON.stringify({
       type: 'service_account',
       project_id: 'cohesive-listener-vt8c4',

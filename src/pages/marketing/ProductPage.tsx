@@ -74,6 +74,7 @@ export const ProductPage: React.FC = () => {
 
       <Section tone="elevated" bordered>
         <Container>
+          <h2 className="sr-only">Core PROOFLY Product Modules</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <FeatureCard
               index="01"

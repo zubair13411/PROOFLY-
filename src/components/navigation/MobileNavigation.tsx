@@ -50,7 +50,7 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({ open, onClos
             exit={{ opacity: 0 }}
             transition={fastTransition}
             onClick={onClose}
-            className="fixed inset-0 bg-ink/50"
+            className="fixed inset-0 bg-ink/55"
             aria-hidden="true"
           />
 
@@ -94,6 +94,19 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({ open, onClos
                 ))}
                 <li>
                   <Link
+                    to="/about"
+                    onClick={onClose}
+                    className={`block rounded-[4px] px-3 py-2.5 text-base font-medium ${
+                      pathname === '/about'
+                        ? 'bg-white text-ink border border-neutral-border'
+                        : 'text-slate hover:bg-white/70 hover:text-ink'
+                    }`}
+                  >
+                    About
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to="/faq"
                     onClick={onClose}
                     className={`block rounded-[4px] px-3 py-2.5 text-base font-medium ${
@@ -122,20 +135,15 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({ open, onClos
             </nav>
 
             <div className="mt-6 flex flex-col gap-2.5 border-t border-neutral-border pt-5">
-              <PrimaryButton
-                to="/demo"
-                inverted
-                className="w-full font-semibold"
-                onClick={() => onClose()}
-              >
-                SEE A DEMO OF PROOFLY
-              </PrimaryButton>
-              <SecondaryButton to="/login" className="w-full" onClick={() => onClose()}>
-                Sign In
-              </SecondaryButton>
               <PrimaryButton to="/signup" className="w-full" onClick={() => onClose()}>
                 Get Started
               </PrimaryButton>
+              <SecondaryButton to="/demo" className="w-full" onClick={() => onClose()}>
+                Open Live Demo
+              </SecondaryButton>
+              <SecondaryButton to="/login" className="w-full" onClick={() => onClose()}>
+                Sign In
+              </SecondaryButton>
             </div>
           </motion.div>
         </div>

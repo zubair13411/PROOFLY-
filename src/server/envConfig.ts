@@ -431,6 +431,90 @@ function isValidPemPrivateKey(raw: string): boolean {
   return (hasPkcs8 || hasRsa) && normalized.length >= 64;
 }
 
+function escapeRawNewlinesInJsonStrings(input: string): string {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      out += ch;
+      continue;
+    }
+    if (inString && (ch === '\n' || ch === '\r')) {
+      if (ch === '\r' && input[i + 1] === '\n') {
+        i += 1;
+      }
+      out += '\\n';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function tryParseServiceAccountJson(trimmed: string): { ok: true; value: unknown } | { ok: false } {
+  const candidates: string[] = [trimmed];
+
+  if (
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('"') && trimmed.endsWith('"'))
+  ) {
+    const inner = trimmed.slice(1, -1).trim();
+    if (inner) {
+      candidates.push(inner);
+    }
+  }
+
+  if (!trimmed.startsWith('{') && /^[A-Za-z0-9+/=_-]{32,}$/.test(trimmed)) {
+    try {
+      const normalizedB64 = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = Buffer.from(normalizedB64, 'base64').toString('utf8').trim();
+      if (decoded.startsWith('{')) {
+        candidates.push(decoded);
+      }
+    } catch {
+      // Ignore non-base64 strings
+    }
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate) as unknown;
+      if (typeof parsed === 'string') {
+        try {
+          return { ok: true, value: JSON.parse(parsed) as unknown };
+        } catch {
+          return { ok: true, value: parsed };
+        }
+      }
+      return { ok: true, value: parsed };
+    } catch {
+      if (candidate.startsWith('{') && /[\r\n]/.test(candidate)) {
+        try {
+          const parsed = JSON.parse(escapeRawNewlinesInJsonStrings(candidate)) as unknown;
+          return { ok: true, value: parsed };
+        } catch {
+          // Try remaining candidates
+        }
+      }
+    }
+  }
+
+  return { ok: false };
+}
+
 export function parseFirebaseServiceAccountJson(
   rawJson: string | undefined,
   expectedProjectId?: string
@@ -445,15 +529,14 @@ export function parseFirebaseServiceAccountJson(
     return { valid: false, error: 'FIREBASE_SERVICE_ACCOUNT_JSON contains a placeholder value.' };
   }
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
+  const parsedResult = tryParseServiceAccountJson(trimmed);
+  if (!parsedResult.ok) {
     return {
       valid: false,
       error: 'FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.',
     };
   }
+  const parsed = parsedResult.value;
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return {

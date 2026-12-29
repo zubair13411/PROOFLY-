@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import type { NavDropdownItem } from '../../types/marketing';
+import { fastTransition } from '../../lib/motion';
 
 interface DropdownProps {
   label: string;
@@ -49,13 +51,13 @@ export const Dropdown: React.FC<DropdownProps> = ({
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center gap-1 py-1.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+        className={`relative inline-flex items-center gap-1 py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
           inverted
             ? isActive
-              ? 'text-brass'
-              : 'text-ivory/85 hover:text-ivory'
+              ? 'text-ivory'
+              : 'text-ivory/80 hover:text-ivory'
             : isActive
-              ? 'text-ink underline underline-offset-8 decoration-brass decoration-2'
+              ? 'text-ink'
               : 'text-slate hover:text-ink'
         }`}
       >
@@ -64,29 +66,43 @@ export const Dropdown: React.FC<DropdownProps> = ({
           className={`h-3.5 w-3.5 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
+        {isActive && (
+          <span
+            className={`absolute inset-x-0 -bottom-0.5 h-[2px] ${
+              inverted ? 'bg-ivory' : 'bg-gradient-to-r from-crimson to-violet'
+            }`}
+            aria-hidden="true"
+          />
+        )}
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="absolute left-0 top-full z-40 mt-2.5 w-72 rounded-[6px] border border-neutral-border bg-white p-1.5 shadow-xl"
-        >
-          {items.map((item) => (
-            <Link
-              key={item.to + item.label}
-              to={item.to}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="block rounded-[4px] px-3 py-2.5 transition-colors hover:bg-ivory-elevated focus-visible:bg-ivory-elevated"
-            >
-              <span className="block text-sm font-medium text-ink">{item.label}</span>
-              <span className="mt-0.5 block text-xs text-slate leading-relaxed">
-                {item.description}
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={fastTransition}
+            className="absolute left-0 top-full z-40 mt-2.5 w-72 rounded-[6px] border border-neutral-border bg-white p-1.5 shadow-xl"
+          >
+            {items.map((item) => (
+              <Link
+                key={item.to + item.label}
+                to={item.to}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="group block rounded-[4px] px-3 py-2.5 transition-colors hover:bg-crimson-tint/60 focus-visible:bg-crimson-tint/60"
+              >
+                <span className="block text-sm font-medium text-ink transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-crimson">{item.label}</span>
+                <span className="mt-0.5 block text-xs text-slate leading-relaxed">
+                  {item.description}
+                </span>
+              </Link>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -9,8 +9,8 @@ interface ContainerProps {
 export const Container: React.FC<ContainerProps> = ({ children, narrow = false, className = '' }) => {
   return (
     <div
-      className={`mx-auto w-full px-4 sm:px-6 lg:px-8 ${
-        narrow ? 'max-w-[880px]' : 'max-w-[1280px]'
+      className={`mx-auto w-full px-5 sm:px-8 lg:px-12 ${
+        narrow ? 'max-w-[880px]' : 'max-w-[1360px]'
       } ${className}`}
     >
       {children}
